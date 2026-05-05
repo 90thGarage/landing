@@ -372,20 +372,14 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("EN");
 
   useEffect(() => {
+    // Default is EN. Only switch if the user explicitly chose ES before.
     const stored =
       typeof window !== "undefined"
         ? (localStorage.getItem("lang") as Lang | null)
         : null;
-    let next: Lang | null = null;
-    if (stored === "EN" || stored === "ES") next = stored;
-    else if (
-      typeof navigator !== "undefined" &&
-      navigator.language?.startsWith("es")
-    )
-      next = "ES";
-    if (next && next !== "EN") {
+    if (stored === "ES") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLangState(next);
+      setLangState("ES");
     }
   }, []);
 
