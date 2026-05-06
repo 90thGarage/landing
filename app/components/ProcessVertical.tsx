@@ -38,6 +38,13 @@ export function ProcessVertical() {
     return Math.max(0, Math.min(1, local));
   };
 
+  const wordFill = (i: number) => {
+    const start = i / steps.length;
+    const end = (i + 0.35) / steps.length;
+    const local = (progress - start) / (end - start);
+    return Math.max(0, Math.min(1, local));
+  };
+
   return (
     <section
       ref={ref}
@@ -145,8 +152,9 @@ export function ProcessVertical() {
                   fontSize: "clamp(80px, 12vw, 200px)",
                   lineHeight: 0.85,
                   letterSpacing: "-0.06em",
-                  color: progress > i / steps.length ? "#FFFB26" : "rgba(233,230,212,0.18)",
-                  transition: "color 200ms steps(2)",
+                  color: `color-mix(in srgb, rgba(233,230,212,0.18) ${
+                    (1 - wordFill(i)) * 100
+                  }%, #FFFB26 ${wordFill(i) * 100}%)`,
                   textTransform: "uppercase",
                 }}
               >
@@ -158,7 +166,15 @@ export function ProcessVertical() {
                   fontSize: 14,
                   lineHeight: 1.5,
                   letterSpacing: "0.02em",
-                  color: "rgba(233,230,212,0.65)",
+                  color: `color-mix(in srgb, rgba(233,230,212,0.65) ${
+                    (1 - wordFill(i)) * 100
+                  }%, #E9E6D4 ${wordFill(i) * 100}%)`,
+                  position: "relative",
+                  zIndex: 2,
+                  background: `rgba(31,31,27,${0.78 * wordFill(i)})`,
+                  boxShadow: `0 0 0 ${12 * wordFill(i)}px rgba(31,31,27,${
+                    0.78 * wordFill(i)
+                  })`,
                 }}
               >
                 <S value={s.copy} />
