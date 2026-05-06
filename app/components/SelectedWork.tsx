@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Beep } from "./sound";
 import { useT } from "./i18n";
+import { S } from "./Scramble";
 
 type WorkItemKey =
   | "northlabs"
@@ -138,7 +139,7 @@ function WorkCard({
           marginBottom: 12,
         }}
       >
-        {title}
+        <S value={title} />
       </h3>
       <div
         style={{
@@ -151,14 +152,14 @@ function WorkCard({
           textTransform: "uppercase",
         }}
       >
-        <span style={{ opacity: 0.6 }}>{kind}</span>
+        <span style={{ opacity: 0.6 }}><S value={kind} /></span>
         <span
           style={{
             color: hover ? item.accent : "currentColor",
             transition: "color 120ms steps(2)",
           }}
         >
-          {openLabel}
+          <S value={openLabel} />
         </span>
       </div>
     </article>
@@ -200,7 +201,7 @@ export function SelectedWork({ beep }: { beep: Beep }) {
               marginBottom: 12,
             }}
           >
-            {t.work.indexLabel}
+            <S value={t.work.indexLabel} />
           </div>
           <h2
             style={{
@@ -213,7 +214,7 @@ export function SelectedWork({ beep }: { beep: Beep }) {
               margin: 0,
             }}
           >
-            {t.work.title}{" "}
+            <S value={t.work.title} />{" "}
             <span
               style={{
                 fontFamily: "var(--font-mono)",
@@ -224,7 +225,7 @@ export function SelectedWork({ beep }: { beep: Beep }) {
                 marginLeft: 12,
               }}
             >
-              {t.work.years}
+              <S value={t.work.years} />
             </span>
           </h2>
         </div>
@@ -243,7 +244,7 @@ export function SelectedWork({ beep }: { beep: Beep }) {
             border: "1px solid #1F1F1B",
           }}
         >
-          {t.work.seeAll}
+          <S value={t.work.seeAll} />
         </button>
       </div>
 

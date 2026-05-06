@@ -13,6 +13,7 @@ import {
 } from "./PixelGlyph";
 import { Beep, useBeeper } from "./sound";
 import { useT, type Lang } from "./i18n";
+import { S } from "./Scramble";
 
 const SIDEBAR_W = 72;
 
@@ -73,7 +74,7 @@ function StatusBar({ status }: { status: string }) {
           }}
         >
           <span style={{ color: "#FFFB26" }}>●</span>
-          <span>{status}</span>
+          <span><S value={status} /></span>
         </div>
       </div>
       <div style={{ width: 24, height: 1, background: "rgba(233,230,212,0.25)", flex: "none" }} />
@@ -165,7 +166,7 @@ function NavItem({
         }}
       >
         <span style={{ color: "rgba(233,230,212,0.45)", marginRight: 10 }}>→</span>
-        {label}
+        <S value={label} />
         <span
           style={{
             marginLeft: "auto",
@@ -237,7 +238,7 @@ function AboutOverlay({
             textTransform: "uppercase",
           }}
         >
-          <span>{t.about.filename}</span>
+          <span><S value={t.about.filename} /></span>
           <span
             onClick={() => {
               beep("click");
@@ -260,9 +261,9 @@ function AboutOverlay({
               textTransform: "uppercase",
             }}
           >
-            {t.about.title1}
+            <S value={t.about.title1} />
             <br />
-            {t.about.title2}
+            <S value={t.about.title2} />
           </div>
           <div
             style={{
@@ -273,10 +274,12 @@ function AboutOverlay({
               lineHeight: 1.4,
             }}
           >
-            {t.about.rows.map(([k, v]) => (
-              <div key={k} style={{ display: "contents" }}>
-                <span style={{ color: "rgba(31,31,27,0.5)" }}>{k}</span>
-                <span>{v}</span>
+            {t.about.rows.map(([k, v], i) => (
+              <div key={i} style={{ display: "contents" }}>
+                <span style={{ color: "rgba(31,31,27,0.5)" }}>
+                  <S value={k} />
+                </span>
+                <span><S value={v} /></span>
               </div>
             ))}
           </div>
@@ -290,10 +293,10 @@ function AboutOverlay({
               color: "rgba(31,31,27,0.7)",
             }}
           >
-            {t.about.blurb}
+            <S value={t.about.blurb} />
             <br />
             <br />
-            {t.about.escHint}
+            <S value={t.about.escHint} />
           </div>
         </div>
       </div>
@@ -459,7 +462,7 @@ export function Sidebar({
               gap: 10,
             }}
           >
-            <span>{t.sidebar.startProject}</span>
+            <span><S value={t.sidebar.startProject} /></span>
             <span style={{ display: "inline-block", transform: "rotate(180deg)" }}>
               →
             </span>

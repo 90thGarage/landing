@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Beep } from "./sound";
 import { useT } from "./i18n";
+import { S } from "./Scramble";
 
 const SCRAMBLE_CHARS =
   "!<>-_\\/[]{}—=+*^?#________ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -233,9 +234,9 @@ export function Hero({ beep }: { beep: Beep }) {
           marginBottom: 80,
         }}
       >
-        <span>{t.hero.indexLabel}</span>
-        <span>{t.hero.recorded}</span>
-        <span>{t.hero.location}</span>
+        <span><S value={t.hero.indexLabel} /></span>
+        <span><S value={t.hero.recorded} /></span>
+        <span><S value={t.hero.location} /></span>
       </div>
 
       <div
@@ -260,8 +261,10 @@ export function Hero({ beep }: { beep: Beep }) {
               marginBottom: 24,
             }}
           >
-            {t.hero.prompt}
-            <span style={{ color: "rgba(233,230,212,0.6)" }}>{t.hero.promptValue}</span>
+            <S value={t.hero.prompt} />
+            <span style={{ color: "rgba(233,230,212,0.6)" }}>
+              <S value={t.hero.promptValue} />
+            </span>
           </div>
 
           <h1
@@ -276,7 +279,7 @@ export function Hero({ beep }: { beep: Beep }) {
             }}
           >
             <span style={{ display: "inline-flex", alignItems: "baseline" }}>
-              {t.hero.weBuild}
+              <S value={t.hero.weBuild} />
               <Cursor />
             </span>
             <span
@@ -327,17 +330,17 @@ export function Hero({ beep }: { beep: Beep }) {
           >
             <div>
               <span style={{ color: "rgba(233,230,212,0.4)", marginRight: 8 }}>/01</span>
-              {t.hero.cat1}
+              <S value={t.hero.cat1} />
             </div>
             <div>
               <span style={{ color: "rgba(233,230,212,0.4)", marginRight: 8 }}>/02</span>
-              {t.hero.cat2}
+              <S value={t.hero.cat2} />
             </div>
             <div>
               <span style={{ color: "rgba(233,230,212,0.4)", marginRight: 8 }}>/03</span>
-              {t.hero.cat3}
+              <S value={t.hero.cat3} />
             </div>
-            <div style={{ color: "#FFFB26" }}>{t.hero.tagline}</div>
+            <div style={{ color: "#FFFB26" }}><S value={t.hero.tagline} /></div>
           </div>
 
           <div
@@ -370,7 +373,7 @@ export function Hero({ beep }: { beep: Beep }) {
                 textDecoration: "none",
               }}
             >
-              {t.hero.cta1} <span>→</span>
+              <S value={t.hero.cta1} /> <span>→</span>
             </a>
             <a
               href="#work"
@@ -389,7 +392,7 @@ export function Hero({ beep }: { beep: Beep }) {
                 textDecoration: "none",
               }}
             >
-              {t.hero.cta2}
+              <S value={t.hero.cta2} />
             </a>
           </div>
         </div>
@@ -416,8 +419,8 @@ export function Hero({ beep }: { beep: Beep }) {
           color: "rgba(233,230,212,0.35)",
         }}
       >
-        <span>{t.hero.scroll}</span>
-        <span>{t.hero.version}</span>
+        <span><S value={t.hero.scroll} /></span>
+        <span><S value={t.hero.version} /></span>
       </div>
 
       <style>{`

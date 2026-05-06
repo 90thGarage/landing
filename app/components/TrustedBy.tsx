@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "./i18n";
+import { S } from "./Scramble";
 
 const TRUSTED = [
   "NORTH·LABS","COMMA","STAGE-3","PARALLAX","KETTLE","AURORA·CO",
@@ -43,7 +44,7 @@ export function TrustedBy() {
               marginBottom: 12,
             }}
           >
-            {t.trusted.indexLabel}
+            <S value={t.trusted.indexLabel} />
           </div>
           <h2
             style={{
@@ -56,7 +57,7 @@ export function TrustedBy() {
               margin: 0,
             }}
           >
-            {t.trusted.title}
+            <S value={t.trusted.title} />
           </h2>
         </div>
         <div
@@ -68,7 +69,7 @@ export function TrustedBy() {
             color: "rgba(233,230,212,0.4)",
           }}
         >
-          {t.trusted.note}
+          <S value={t.trusted.note} />
         </div>
       </div>
 

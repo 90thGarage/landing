@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, Fragment } from "react";
 import { useT } from "./i18n";
+import { S } from "./Scramble";
 
 export function ProcessVertical() {
   const ref = useRef<HTMLElement | null>(null);
@@ -9,10 +10,10 @@ export function ProcessVertical() {
   const t = useT();
 
   const steps = [
-    { word: t.process.think.word, copy: t.process.think.copy },
-    { word: t.process.build.word, copy: t.process.build.copy },
-    { word: t.process.test.word, copy: t.process.test.copy },
-    { word: t.process.ship.word, copy: t.process.ship.copy },
+    { id: "think", word: t.process.think.word, copy: t.process.think.copy },
+    { id: "build", word: t.process.build.word, copy: t.process.build.copy },
+    { id: "test", word: t.process.test.word, copy: t.process.test.copy },
+    { id: "ship", word: t.process.ship.word, copy: t.process.ship.copy },
   ];
 
   useEffect(() => {
@@ -70,7 +71,7 @@ export function ProcessVertical() {
               marginBottom: 12,
             }}
           >
-            {t.process.indexLabel}
+            <S value={t.process.indexLabel} />
           </div>
           <h2
             style={{
@@ -83,9 +84,11 @@ export function ProcessVertical() {
               margin: 0,
             }}
           >
-            {t.process.title1}
+            <S value={t.process.title1} />
             <br />
-            <span style={{ color: "rgba(233,230,212,0.55)" }}>{t.process.title2}</span>
+            <span style={{ color: "rgba(233,230,212,0.55)" }}>
+              <S value={t.process.title2} />
+            </span>
           </h2>
         </div>
         <div
@@ -99,7 +102,7 @@ export function ProcessVertical() {
             whiteSpace: "pre-line",
           }}
         >
-          {t.process.subtitle}
+          <S value={t.process.subtitle} />
         </div>
       </div>
 
@@ -113,7 +116,7 @@ export function ProcessVertical() {
         }}
       >
         {steps.map((s, i) => (
-          <Fragment key={s.word}>
+          <Fragment key={s.id}>
             <div
               className="process-row"
               style={{
@@ -147,7 +150,7 @@ export function ProcessVertical() {
                   textTransform: "uppercase",
                 }}
               >
-                {s.word}
+                <S value={s.word} />
               </div>
               <div
                 style={{
@@ -158,7 +161,7 @@ export function ProcessVertical() {
                   color: "rgba(233,230,212,0.65)",
                 }}
               >
-                {s.copy}
+                <S value={s.copy} />
               </div>
             </div>
             {i < steps.length - 1 && (

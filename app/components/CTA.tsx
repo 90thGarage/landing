@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Beep } from "./sound";
 import { useT } from "./i18n";
+import { S } from "./Scramble";
 
 export function CTA({ beep }: { beep: Beep }) {
   const [hover, setHover] = useState(false);
@@ -33,8 +34,8 @@ export function CTA({ beep }: { beep: Beep }) {
           flexWrap: "wrap",
         }}
       >
-        <span>{t.cta.indexLabel}</span>
-        <span>{t.cta.responseTime}</span>
+        <span><S value={t.cta.indexLabel} /></span>
+        <span><S value={t.cta.responseTime} /></span>
       </div>
       <h2
         style={{
@@ -48,9 +49,10 @@ export function CTA({ beep }: { beep: Beep }) {
           maxWidth: "14ch",
         }}
       >
-        {t.cta.title1}
+        <S value={t.cta.title1} />
         <br />
-        {t.cta.title2}<span style={{ color: "#FFFB26" }}>{t.cta.title3}</span>
+        <S value={t.cta.title2} />
+        <span style={{ color: "#FFFB26" }}><S value={t.cta.title3} /></span>
       </h2>
       <div
         className="cta-row"
@@ -74,7 +76,7 @@ export function CTA({ beep }: { beep: Beep }) {
             maxWidth: 520,
           }}
         >
-          {t.cta.copy}
+          <S value={t.cta.copy} />
         </p>
         <a
           href="mailto:hello@90th.tech"
@@ -102,7 +104,7 @@ export function CTA({ beep }: { beep: Beep }) {
             transition: "transform 80ms steps(2)",
           }}
         >
-          {t.cta.btn}
+          <S value={t.cta.btn} />
         </a>
       </div>
 
@@ -119,12 +121,12 @@ export function CTA({ beep }: { beep: Beep }) {
       >
         {(
           [
-            { k: t.cta.email, v: "hello@90th.tech", href: "mailto:hello@90th.tech" },
-            { k: t.cta.calendar, v: t.cta.calendarValue, href: "https://cal.com/90th" },
-            { k: t.cta.signal, v: t.cta.signalValue, href: null },
+            { id: "email", k: t.cta.email, v: "hello@90th.tech", href: "mailto:hello@90th.tech" },
+            { id: "calendar", k: t.cta.calendar, v: t.cta.calendarValue, href: "https://cal.com/90th" },
+            { id: "signal", k: t.cta.signal, v: t.cta.signalValue, href: null },
           ] as const
-        ).map(({ k, v, href }) => (
-          <div key={k}>
+        ).map(({ id, k, v, href }) => (
+          <div key={id}>
             <div
               style={{
                 fontFamily: "var(--font-mono)",
@@ -135,7 +137,7 @@ export function CTA({ beep }: { beep: Beep }) {
                 marginBottom: 6,
               }}
             >
-              {k}
+              <S value={k} />
             </div>
             {href ? (
               <a
@@ -156,7 +158,7 @@ export function CTA({ beep }: { beep: Beep }) {
                   display: "inline-block",
                 }}
               >
-                {v}
+                <S value={v} />
               </a>
             ) : (
               <div
@@ -168,7 +170,7 @@ export function CTA({ beep }: { beep: Beep }) {
                   wordBreak: "break-word",
                 }}
               >
-                {v}
+                <S value={v} />
               </div>
             )}
           </div>

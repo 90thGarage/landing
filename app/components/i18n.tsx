@@ -364,12 +364,20 @@ type LangCtx = {
   lang: Lang;
   setLang: (l: Lang) => void;
   t: Dict;
+  /**
+   * Bumps every time the user explicitly toggles language. Subscribers can
+   * trigger transition effects (e.g. character scrambling) on change.
+   * Stays at 0 across SSR / initial-mount localStorage hydration so the page
+   * does not glitch on load.
+   */
+  langTick: number;
 };
 
 const LangContext = createContext<LangCtx | null>(null);
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("EN");
+  const [langTick, setLangTick] = useState(0);
 
   useEffect(() => {
     // Default is EN. Only switch if the user explicitly chose ES before.
@@ -390,13 +398,16 @@ export function LangProvider({ children }: { children: ReactNode }) {
   }, [lang]);
 
   const setLang = (l: Lang) => {
-    setLangState(l);
+    setLangState((prev) => {
+      if (prev !== l) setLangTick((x) => x + 1);
+      return l;
+    });
     if (typeof window !== "undefined") localStorage.setItem("lang", l);
   };
 
   const value = useMemo(
-    () => ({ lang, setLang, t: dict[lang] as Dict }),
-    [lang],
+    () => ({ lang, setLang, t: dict[lang] as Dict, langTick }),
+    [lang, langTick],
   );
 
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;

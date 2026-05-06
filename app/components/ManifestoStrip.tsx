@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "./i18n";
+import { S } from "./Scramble";
 
 export function ManifestoStrip() {
   const t = useT();
@@ -34,7 +35,7 @@ export function ManifestoStrip() {
       >
         {items.map((p, i) => (
           <span key={i} style={{ flex: "none" }}>
-            {p}
+            <S value={p} />
           </span>
         ))}
       </div>
@@ -50,7 +51,7 @@ export function ManifestoStrip() {
           color: "rgba(31,31,27,0.5)",
         }}
       >
-        {t.manifesto.indexLabel}
+        <S value={t.manifesto.indexLabel} />
       </div>
     </section>
   );

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Beep } from "./sound";
 import { useT } from "./i18n";
+import { S } from "./Scramble";
 
 type Kind = "web" | "product" | "partnership";
 
@@ -292,9 +293,9 @@ function ServiceRow({
             color: "#E9E6D4",
           }}
         >
-          {title1}
+          <S value={title1} />
           <br />
-          {title2}
+          <S value={title2} />
         </h3>
         <p
           style={{
@@ -307,7 +308,7 @@ function ServiceRow({
             maxWidth: 460,
           }}
         >
-          {copy}
+          <S value={copy} />
         </p>
         <div
           style={{
@@ -329,9 +330,11 @@ function ServiceRow({
               padding: "6px 10px",
             }}
           >
-            {pricing}
+            <S value={pricing} />
           </span>
-          <span style={{ color: "rgba(233,230,212,0.5)" }}>{kindNote}</span>
+          <span style={{ color: "rgba(233,230,212,0.5)" }}>
+            <S value={kindNote} />
+          </span>
         </div>
         <button
           onClick={() => beep("click")}
@@ -350,7 +353,7 @@ function ServiceRow({
             transition: "all 120ms steps(2)",
           }}
         >
-          {ctaLabel}
+          <S value={ctaLabel} />
         </button>
       </div>
       <div>
@@ -368,7 +371,7 @@ function ServiceRow({
           }}
         >
           <span>FIG. {idx} / {kind.toUpperCase()}_OBJECT.RAW</span>
-          <span>{hover ? statusGlitch : statusStable}</span>
+          <span><S value={hover ? statusGlitch : statusStable} /></span>
         </div>
       </div>
     </article>
@@ -403,7 +406,7 @@ export function Services({ beep }: { beep: Beep }) {
               marginBottom: 16,
             }}
           >
-            {t.services.indexLabel}
+            <S value={t.services.indexLabel} />
           </div>
           <h2
             style={{
@@ -417,9 +420,11 @@ export function Services({ beep }: { beep: Beep }) {
               maxWidth: "14ch",
             }}
           >
-            {t.services.title1}
+            <S value={t.services.title1} />
             <br />
-            <span style={{ color: "rgba(233,230,212,0.55)" }}>{t.services.title2}</span>
+            <span style={{ color: "rgba(233,230,212,0.55)" }}>
+              <S value={t.services.title2} />
+            </span>
           </h2>
         </div>
         <div
@@ -433,7 +438,7 @@ export function Services({ beep }: { beep: Beep }) {
             whiteSpace: "pre-line",
           }}
         >
-          {t.services.subtitle}
+          <S value={t.services.subtitle} />
         </div>
       </div>
       <ServiceRow

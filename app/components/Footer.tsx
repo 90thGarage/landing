@@ -1,33 +1,47 @@
 "use client";
 
 import { useT } from "./i18n";
+import { S, SHtml } from "./Scramble";
 
 export function Footer() {
   const t = useT();
   const cols: Array<{
+    id: string;
     h: string;
-    items: Array<{ label: string; href: string | null }>;
+    items: Array<{ id: string; label: string; href: string | null }>;
   }> = [
     {
+      id: "site",
       h: t.footer.site,
-      items: t.footer.siteItems.map((label) => ({ label, href: "#" })),
+      items: t.footer.siteItems.map((label, i) => ({
+        id: `site-${i}`,
+        label,
+        href: "#",
+      })),
     },
     {
+      id: "contact",
       h: t.footer.contact,
       items: [
-        { label: "hello@90th.tech", href: "mailto:hello@90th.tech" },
-        { label: "+54 381 555 0042", href: "tel:+543815550042" },
-        { label: "Tucumán, ARG / remote", href: null },
+        { id: "email", label: "hello@90th.tech", href: "mailto:hello@90th.tech" },
+        { id: "phone", label: "+54 381 555 0042", href: "tel:+543815550042" },
+        { id: "loc", label: "Tucumán, ARG / remote", href: null },
       ],
     },
     {
+      id: "elsewhere",
       h: t.footer.elsewhere,
       items: [
         {
+          id: "linkedin",
           label: "LinkedIn /company/90th-garage",
           href: "https://www.linkedin.com/company/90th-garage/",
         },
-        { label: "Github /90thGarage", href: "https://github.com/90thGarage" },
+        {
+          id: "github",
+          label: "Github /90thGarage",
+          href: "https://github.com/90thGarage",
+        },
       ],
     },
   ];
@@ -76,7 +90,7 @@ export function Footer() {
                 animation: "blink-yellow 1s steps(2) infinite",
               }}
             />
-            {t.footer.currently}
+            <S value={t.footer.currently} />
           </div>
           <div
             style={{
@@ -87,7 +101,7 @@ export function Footer() {
               marginTop: 4,
             }}
           >
-            {t.footer.currentlyNote}
+            <S value={t.footer.currentlyNote} />
           </div>
         </div>
         <ul
@@ -106,7 +120,9 @@ export function Footer() {
           }}
         >
           {t.footer.currentlyItems.map((it, i) => (
-            <li key={i} dangerouslySetInnerHTML={{ __html: it }} />
+            <li key={i}>
+              <SHtml html={it} />
+            </li>
           ))}
         </ul>
       </div>
@@ -141,7 +157,7 @@ export function Footer() {
               marginBottom: 8,
             }}
           >
-            {t.footer.studio}
+            <S value={t.footer.studio} />
           </div>
           <p
             style={{
@@ -153,14 +169,14 @@ export function Footer() {
               maxWidth: 360,
             }}
           >
-            {t.footer.studioCopy}
+            <S value={t.footer.studioCopy} />
             <br />
             <br />
-            {t.footer.copyright}
+            <S value={t.footer.copyright} />
           </p>
         </div>
         {cols.map((col) => (
-          <div key={col.h}>
+          <div key={col.id}>
             <div
               style={{
                 fontFamily: "var(--font-mono)",
@@ -171,7 +187,7 @@ export function Footer() {
                 marginBottom: 12,
               }}
             >
-              {col.h}
+              <S value={col.h} />
             </div>
             <ul
               style={{
@@ -190,7 +206,7 @@ export function Footer() {
                   color: "rgba(233,230,212,0.85)",
                 };
                 return (
-                  <li key={it.label}>
+                  <li key={it.id}>
                     {it.href ? (
                       <a
                         href={it.href}
@@ -203,10 +219,10 @@ export function Footer() {
                         className="footer-link"
                         style={baseStyle}
                       >
-                        {it.label}
+                        <S value={it.label} />
                       </a>
                     ) : (
-                      <span style={baseStyle}>{it.label}</span>
+                      <span style={baseStyle}><S value={it.label} /></span>
                     )}
                   </li>
                 );
@@ -236,7 +252,7 @@ export function Footer() {
         }}
       >
         <span>90th.tech / version 4.0</span>
-        <span>{t.footer.builtBy}</span>
+        <span><S value={t.footer.builtBy} /></span>
       </div>
 
       <style>{`
