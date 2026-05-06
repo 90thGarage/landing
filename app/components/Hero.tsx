@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Beep } from "./sound";
 import { useT } from "./i18n";
 import { S } from "./Scramble";
@@ -10,15 +10,18 @@ const SCRAMBLE_CHARS =
 
 function useScramble(targets: string[], dwell = 2400, scrambleMs = 700) {
   const [text, setText] = useState(targets[0] || "");
+  const textRef = useRef(text);
+  const firstRunRef = useRef(true);
+
+  useEffect(() => {
+    textRef.current = text;
+  }, [text]);
 
   useEffect(() => {
     let raf = 0;
     let timeout: ReturnType<typeof setTimeout> | null = null;
     let alive = true;
     let idx = 0;
-
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setText(targets[0] || "");
 
     const next = (current: string, target: string) => {
       const start = performance.now();
@@ -69,9 +72,17 @@ function useScramble(targets: string[], dwell = 2400, scrambleMs = 700) {
       raf = requestAnimationFrame(tick);
     };
 
-    timeout = setTimeout(() => {
-      next(targets[0], targets[1 % targets.length]);
-    }, dwell);
+    if (firstRunRef.current) {
+      firstRunRef.current = false;
+      setText(targets[0] || "");
+      timeout = setTimeout(() => {
+        next(targets[0], targets[1 % targets.length]);
+      }, dwell);
+    } else {
+      // Language toggled — scramble from the current frame to the new
+      // targets[0] immediately, then resume the regular cycle.
+      next(textRef.current, targets[0] || "");
+    }
 
     return () => {
       alive = false;

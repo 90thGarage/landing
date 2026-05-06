@@ -16,11 +16,13 @@ function runScramble(
   onDone: () => void,
 ): Cancel {
   const startedAt = performance.now();
-  const maxLen = Math.max(from.length, to.length);
+  const fromLen = from.length;
+  const toLen = to.length;
+  const maxLen = Math.max(fromLen, toLen);
   const queue: { f: string; t: string; s: number; e: number; c: string }[] = [];
   for (let i = 0; i < maxLen; i++) {
-    const f = from[i] ?? " ";
-    const t = to[i] ?? " ";
+    const f = from[i] ?? "";
+    const t = to[i] ?? "";
     const s = Math.floor(Math.random() * (ms * 0.4));
     const e =
       s + Math.floor(ms * 0.3 + Math.random() * ms * 0.5);
@@ -34,17 +36,23 @@ function runScramble(
     const elapsed = now - startedAt;
     let out = "";
     let done = 0;
-    for (const q of queue) {
+    for (let i = 0; i < queue.length; i++) {
+      const q = queue[i];
       if (elapsed >= q.e) {
         done++;
-        out += q.t;
+        // Slot resolved: only present if it exists in the target. Slots that
+        // existed only in `from` (i >= toLen) are dropped — letting the
+        // visible length shrink to `toLen`.
+        if (i < toLen) out += q.t;
       } else if (elapsed >= q.s) {
         if (!q.c || Math.random() < 0.3) {
           q.c = CHARS[Math.floor(Math.random() * CHARS.length)];
         }
         out += q.c;
       } else {
-        out += q.f;
+        // Before scramble starts: only slots that exist in `from` show. Slots
+        // that exist only in `to` (i >= fromLen) appear when their q.s hits.
+        if (i < fromLen) out += q.f;
       }
     }
     onTick(out);
