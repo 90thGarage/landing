@@ -6,12 +6,10 @@ import { useT } from "./i18n";
 import { S } from "./Scramble";
 
 type WorkItemKey =
-  | "northlabs"
-  | "comma"
-  | "stage3"
-  | "parallax"
-  | "kettle"
-  | "aurora";
+  | "infomanager"
+  | "romar"
+  | "ghamilton"
+  | "terraflos";
 
 type WorkItemMeta = {
   key: WorkItemKey;
@@ -22,15 +20,15 @@ type WorkItemMeta = {
   fill: string;
   fg: string;
   accent: string;
+  image: string;
+  href: string;
 };
 
 const WORK_ITEMS: WorkItemMeta[] = [
-  { key: "northlabs", idx: "01", client: "NORTH·LABS", year: "2026", span: 2, fill: "#1F1F1B", fg: "#E9E6D4", accent: "#7DC3FF" },
-  { key: "comma",     idx: "02", client: "COMMA",      year: "2025", span: 1, fill: "#FFFFFF", fg: "#1F1F1B", accent: "#FF5837" },
-  { key: "stage3",    idx: "03", client: "STAGE-3",    year: "2025", span: 1, fill: "#FFFB26", fg: "#1F1F1B", accent: "#1F1F1B" },
-  { key: "parallax",  idx: "04", client: "PARALLAX",   year: "2024", span: 1, fill: "#E9E6D4", fg: "#1F1F1B", accent: "#FF5837" },
-  { key: "kettle",    idx: "05", client: "KETTLE",     year: "2024", span: 1, fill: "#FF5837", fg: "#1F1F1B", accent: "#1F1F1B" },
-  { key: "aurora",    idx: "06", client: "AURORA·CO",  year: "2024", span: 2, fill: "#0e0e0c", fg: "#E9E6D4", accent: "#FFFB26" },
+  { key: "infomanager", idx: "01", client: "INFOMANAGER",    year: "2025", span: 2, fill: "#1F1F1B", fg: "#E9E6D4", accent: "#7DC3FF", image: "/projects/infomanager.jpg",    href: "https://www.infomanager.com.ar/" },
+  { key: "romar",       idx: "02", client: "GRUPO·ROMAR",    year: "2025", span: 1, fill: "#FFFB26", fg: "#1F1F1B", accent: "#1F1F1B", image: "/projects/romar.jpg",          href: "https://gruporomar.com.ar/" },
+  { key: "ghamilton",   idx: "03", client: "GARCÍA·HAMILTON", year: "2024", span: 1, fill: "#E9E6D4", fg: "#1F1F1B", accent: "#FF5837", image: "/projects/garcia-hamilton.jpg", href: "https://www.ghamilton.com.ar/" },
+  { key: "terraflos",   idx: "04", client: "TERRAFLOS",      year: "2024", span: 2, fill: "#0e0e0c", fg: "#E9E6D4", accent: "#FFFB26", image: "/projects/terraflos.jpg",      href: "https://www.terraflos.com/" },
 ];
 
 function WorkCard({
@@ -48,7 +46,10 @@ function WorkCard({
 }) {
   const [hover, setHover] = useState(false);
   return (
-    <article
+    <a
+      href={item.href}
+      target="_blank"
+      rel="noopener noreferrer"
       onMouseEnter={() => {
         setHover(true);
         beep("hover");
@@ -67,6 +68,7 @@ function WorkCard({
         position: "relative",
         border: "1px solid rgba(31,31,27,0.08)",
         overflow: "hidden",
+        textDecoration: "none",
       }}
     >
       <div
@@ -91,29 +93,25 @@ function WorkCard({
           marginTop: 20,
           flex: 1,
           position: "relative",
-          background: `repeating-linear-gradient(0deg, ${item.accent}22 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, ${item.accent}22 0 1px, transparent 1px 8px)`,
           border: `1px dashed ${item.accent}66`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
           overflow: "hidden",
+          backgroundImage: `url(${item.image})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          imageRendering: "pixelated",
+          filter: hover ? "saturate(1) contrast(1)" : "saturate(0.6) contrast(1.05)",
+          transition: "filter 160ms steps(3)",
         }}
       >
         <div
           style={{
-            fontFamily: "var(--font-display)",
-            fontWeight: 700,
-            fontSize: item.span === 2 ? 200 : 140,
-            lineHeight: 0.8,
-            letterSpacing: "-0.06em",
-            color: item.accent,
-            opacity: hover ? 1 : 0.35,
-            transition: "opacity 120ms steps(2)",
-            transform: hover ? "translate(-2px, 0)" : "translate(0,0)",
+            position: "absolute",
+            inset: 0,
+            backgroundImage: `repeating-linear-gradient(0deg, ${item.accent}11 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, ${item.accent}11 0 1px, transparent 1px 8px)`,
+            mixBlendMode: "overlay",
+            pointerEvents: "none",
           }}
-        >
-          {item.idx}
-        </div>
+        />
         {hover && (
           <div
             style={{
@@ -123,6 +121,7 @@ function WorkCard({
                 "radial-gradient(rgba(255,255,255,0.15) 1px, transparent 1px)",
               backgroundSize: "4px 4px",
               mixBlendMode: "screen",
+              pointerEvents: "none",
             }}
           />
         )}
@@ -162,7 +161,7 @@ function WorkCard({
           <S value={openLabel} />
         </span>
       </div>
-    </article>
+    </a>
   );
 }
 

@@ -3,6 +3,110 @@
 import { useEffect, useRef, useState } from "react";
 import { PixelCursor, PixelGridBg, RightRail } from "../components/Chrome";
 import { Beep, useBeeper } from "../components/sound";
+import { BrutalButton } from "../components/BrutalButton";
+
+const SCRAMBLE_CHARS =
+  "!<>-_\\/[]{}—=+*^?#________ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+const HERO_SCRAMBLE = [
+  "COSAS QUE FUNCIONAN DE VERDAD.",
+  "WEBS QUE GANAN LA SEGUNDA VISITA.",
+  "PRODUCTOS QUE LOS FUNDADORES USAN.",
+  "EL EQUIPO DE DEV QUE TU AGENCIA NO TIENE.",
+  "COSAS QUE FUNCIONAN DE VERDAD.",
+];
+
+function useHeroScramble(targets: string[], dwell = 2600, scrambleMs = 800) {
+  const [text, setText] = useState(targets[0] || "");
+
+  useEffect(() => {
+    let raf = 0;
+    let timeout: ReturnType<typeof setTimeout> | null = null;
+    let alive = true;
+    let idx = 0;
+
+    const next = (current: string, target: string) => {
+      const start = performance.now();
+      const maxLen = Math.max(current.length, target.length);
+      const queue: { from: string; to: string; startAt: number; endAt: number; char: string }[] = [];
+      for (let i = 0; i < maxLen; i++) {
+        const from = current[i] || " ";
+        const to = target[i] || " ";
+        const startAt = Math.floor(Math.random() * (scrambleMs * 0.4));
+        const endAt =
+          startAt + Math.floor(scrambleMs * 0.3 + Math.random() * scrambleMs * 0.5);
+        queue.push({ from, to, startAt, endAt, char: "" });
+      }
+      const tick = (now: number) => {
+        if (!alive) return;
+        const elapsed = now - start;
+        let out = "";
+        let done = 0;
+        for (const q of queue) {
+          if (elapsed >= q.endAt) {
+            done++;
+            out += q.to;
+          } else if (elapsed >= q.startAt) {
+            if (!q.char || Math.random() < 0.3) {
+              q.char =
+                SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
+            }
+            out += q.char;
+          } else {
+            out += q.from;
+          }
+        }
+        setText(out);
+        if (done === queue.length) {
+          timeout = setTimeout(() => {
+            if (!alive) return;
+            const ni = (idx + 1) % targets.length;
+            const cur = targets[idx];
+            idx = ni;
+            next(cur, targets[ni]);
+          }, dwell);
+        } else {
+          raf = requestAnimationFrame(tick);
+        }
+      };
+      raf = requestAnimationFrame(tick);
+    };
+
+    setText(targets[0] || "");
+    timeout = setTimeout(() => {
+      next(targets[0], targets[1 % targets.length]);
+    }, dwell);
+
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      if (timeout) clearTimeout(timeout);
+    };
+  }, [targets, dwell, scrambleMs]);
+
+  return text;
+}
+
+function HeroCursor() {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const id = setInterval(() => setOn((v) => !v), 480);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        width: "0.55em",
+        height: "0.85em",
+        marginLeft: "0.08em",
+        verticalAlign: "baseline",
+        background: on ? "#FFFB26" : "transparent",
+        transform: "translateY(0.05em)",
+      }}
+    />
+  );
+}
 
 /* ──────────────────────────────────────────────────────────────────
    Tokens (used inline — design system only, no hard-coded variants)
@@ -119,26 +223,14 @@ function Nav({ beep }: { beep: Beep }) {
             {l.label}
           </a>
         ))}
-        <a
+        <BrutalButton
           href="#contacto"
+          size="sm"
           onMouseEnter={() => beep("hover")}
           onClick={() => beep("click")}
-          className="v2-nav-cta"
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: "0.18em",
-            textTransform: "uppercase",
-            color: C.night,
-            background: C.gold,
-            padding: "12px 18px",
-            border: `1px solid ${C.gold}`,
-            textDecoration: "none",
-          }}
         >
-          Empezar →
-        </a>
+          Empezar
+        </BrutalButton>
       </div>
     </nav>
   );
@@ -148,6 +240,8 @@ function Nav({ beep }: { beep: Beep }) {
    02 — HERO
    ────────────────────────────────────────────────────────────────── */
 function Hero({ beep }: { beep: Beep }) {
+  const scrambleText = useHeroScramble(HERO_SCRAMBLE);
+
   return (
     <section
       id="top"
@@ -155,7 +249,7 @@ function Hero({ beep }: { beep: Beep }) {
       style={{
         position: "relative",
         minHeight: "calc(100vh - 88px)",
-        padding: "120px 56px 40px",
+        padding: "32px 56px 40px",
         background: C.night,
         color: C.oldWhite,
         borderBottom: `1px solid ${C.white08}`,
@@ -164,31 +258,18 @@ function Hero({ beep }: { beep: Beep }) {
         flexDirection: "column",
       }}
     >
-      {/* Pill */}
+      {/* Prompt line — V1 hero pattern */}
       <div
         style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "8px 14px",
-          border: `1px solid ${C.white20}`,
           fontFamily: "var(--font-mono)",
-          fontSize: 11,
-          letterSpacing: "0.18em",
+          fontSize: 12,
+          letterSpacing: "0.16em",
           textTransform: "uppercase",
-          color: C.white64,
+          color: C.gold,
         }}
       >
-        <span
-          style={{
-            width: 7,
-            height: 7,
-            background: C.apple,
-            display: "inline-block",
-            animation: "v2-pulse 1.6s ease-in-out infinite",
-          }}
-        />
-        2 slots · Junio 2026
+        {"▸ PROMPT > "}
+        <span style={{ color: C.white64 }}>./describe-90th-garage</span>
       </div>
 
       {/* Headline */}
@@ -197,57 +278,49 @@ function Hero({ beep }: { beep: Beep }) {
         style={{
           fontFamily: "var(--font-display)",
           fontWeight: 700,
-          fontSize: "clamp(28px, 3.6vw, 60px)",
-          lineHeight: 0.95,
-          letterSpacing: "-0.03em",
-          margin: "40px 0 0",
+          fontSize: "clamp(56px, 8vw, 132px)",
+          lineHeight: 0.86,
+          letterSpacing: "-0.05em",
+          margin: "96px 0 0",
           textTransform: "uppercase",
           maxWidth: "18ch",
         }}
       >
-        <span className="v2-hero-line">La mayoría de las webs</span>
-        <br />
-        <span className="v2-hero-line">se ven igual.</span>
+        <span style={{ display: "inline-flex", alignItems: "baseline" }}>
+          CONSTRUIMOS
+          <HeroCursor />
+        </span>
+        <span
+          className="v2-hero-scramble"
+          style={{
+            display: "block",
+            minHeight: "1em",
+            color: C.oldWhite,
+            fontFamily: "var(--font-mono)",
+            fontSize: "clamp(16px, 2vw, 30px)",
+            lineHeight: 1.3,
+            letterSpacing: "0.02em",
+            fontWeight: 500,
+            marginTop: 28,
+            textTransform: "none",
+            maxWidth: "100%",
+          }}
+        >
+          <span
+            className="v2-hero-scramble-pill"
+            style={{
+              background: C.gold,
+              color: C.night,
+              padding: "4px 10px",
+              whiteSpace: "pre",
+              display: "inline-block",
+              maxWidth: "100%",
+            }}
+          >
+            {scrambleText}
+          </span>
+        </span>
       </h1>
-
-      {/* Brutalist pill — V1 hero pattern */}
-      <div
-        className="v2-hero-pill-row"
-        style={{
-          marginTop: 28,
-          display: "flex",
-          alignItems: "center",
-          gap: 14,
-          flexWrap: "wrap",
-        }}
-      >
-        <span
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 11,
-            letterSpacing: "0.18em",
-            textTransform: "uppercase",
-            color: C.white40,
-          }}
-        >
-          {"// La tuya"}
-        </span>
-        <span
-          style={{
-            background: C.gold,
-            color: C.night,
-            padding: "6px 14px",
-            fontFamily: "var(--font-mono)",
-            fontWeight: 700,
-            fontSize: "clamp(16px, 2vw, 22px)",
-            letterSpacing: "0.04em",
-            textTransform: "uppercase",
-            display: "inline-block",
-          }}
-        >
-          NO.
-        </span>
-      </div>
 
       {/* Sub */}
       <p
@@ -260,9 +333,7 @@ function Hero({ beep }: { beep: Beep }) {
           color: C.white64,
         }}
       >
-        Hacemos websites que hacen que tu empresa se vea como lo que realmente
-        es: la mejor opción. Diseño de primera, stack elegido para tu caso,
-        entregado en 14 días.
+        14 días. Stack a medida. Diseño que distingue.
       </p>
 
       {/* CTAs */}
@@ -276,25 +347,14 @@ function Hero({ beep }: { beep: Beep }) {
           flexWrap: "wrap",
         }}
       >
-        <a
+        <BrutalButton
           href="#contacto"
+          size="md"
           onMouseEnter={() => beep("hover")}
           onClick={() => beep("click")}
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontWeight: 700,
-            fontSize: 13,
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-            padding: "16px 24px",
-            background: C.gold,
-            color: C.night,
-            border: `1px solid ${C.gold}`,
-            textDecoration: "none",
-          }}
         >
-          Quiero mi website →
-        </a>
+          Quiero mi website
+        </BrutalButton>
         <a
           href="#proceso"
           onMouseEnter={() => beep("hover")}
@@ -708,104 +768,408 @@ function Process() {
 /* ──────────────────────────────────────────────────────────────────
    06 — GUARANTEE
    ────────────────────────────────────────────────────────────────── */
+function GCorner({ x, y }: { x: "l" | "r"; y: "t" | "b" }) {
+  const top = y === "t" ? -7 : "auto";
+  const bottom = y === "b" ? -7 : "auto";
+  const left = x === "l" ? -7 : "auto";
+  const right = x === "r" ? -7 : "auto";
+  return (
+    <span
+      aria-hidden
+      style={{
+        position: "absolute",
+        top,
+        bottom,
+        left,
+        right,
+        width: 14,
+        height: 14,
+        color: C.gold,
+        fontFamily: "var(--font-mono)",
+        fontWeight: 700,
+        fontSize: 18,
+        lineHeight: "14px",
+        textAlign: "center",
+        userSelect: "none",
+        pointerEvents: "none",
+      }}
+    >
+      +
+    </span>
+  );
+}
+
+const GUARANTEE_SPEC: { k: string; v: string }[] = [
+  { k: "Trigger", v: "Tu llamada · día 1+" },
+  { k: "Proceso", v: "Email · sin formularios" },
+  { k: "Timing", v: "≤ 24 h · MON–FRI" },
+  { k: "Cobertura", v: "Brief, diseño, build" },
+  { k: "Reembolso", v: "60% · transferencia" },
+  { k: "Letra chica", v: "No hay" },
+];
+
 function Guarantee() {
   return (
     <section
       id="garantia"
       style={{
-        background: "#17171410",
-        backgroundColor: "#191915",
+        position: "relative",
+        background: "#0E0E0B",
         color: C.oldWhite,
         padding: "120px 56px",
+        overflow: "hidden",
+        backgroundImage: `repeating-linear-gradient(45deg, ${C.white08} 0 1px, transparent 1px 14px)`,
       }}
       className="v2-guarantee"
     >
       <div
         style={{
           position: "relative",
-          maxWidth: 1100,
-          border: `1px solid ${C.gold}`,
-          padding: "112px 56px 64px",
+          maxWidth: 1180,
+          margin: "0 auto",
         }}
-        className="v2-guarantee-frame"
+        className="v2-guarantee-stack"
       >
-        <span
+        {/* Backplate — gold paper offset to mimic stacked card */}
+        <div
+          aria-hidden
           style={{
             position: "absolute",
-            top: -10,
-            left: 32,
-            background: "#191915",
-            padding: "0 14px",
-            fontFamily: "var(--font-mono)",
-            fontSize: 11,
-            letterSpacing: "0.32em",
-            textTransform: "uppercase",
-            color: C.gold,
+            inset: 0,
+            transform: "translate(14px, 14px)",
+            background: C.gold,
+            border: `2px solid ${C.gold}`,
           }}
-        >
-          {"// Garantía"}
-        </span>
+        />
+        {/* Secondary thin offset line for extra depth */}
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            transform: "translate(7px, 7px)",
+            border: `1px solid ${C.white20}`,
+          }}
+        />
 
         <div
+          className="v2-guarantee-frame"
           style={{
-            fontFamily: "var(--font-display)",
-            fontWeight: 700,
-            fontSize: "clamp(48px, 7vw, 110px)",
-            lineHeight: 0.88,
-            letterSpacing: "-0.04em",
-            color: C.gold,
+            position: "relative",
+            background: "#0E0E0B",
+            border: `3px solid ${C.gold}`,
+            padding: 0,
           }}
         >
-          60%
+          <GCorner x="l" y="t" />
+          <GCorner x="r" y="t" />
+          <GCorner x="l" y="b" />
+          <GCorner x="r" y="b" />
+
+          {/* Header — terminal/file stripe */}
+          <header
+            className="v2-guarantee-header"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 16,
+              padding: "12px 22px",
+              borderBottom: `2px solid ${C.gold}`,
+              background: C.gold,
+              color: C.night,
+              fontFamily: "var(--font-mono)",
+              fontWeight: 700,
+              fontSize: 11,
+              letterSpacing: "0.22em",
+              textTransform: "uppercase",
+            }}
+          >
+            <span>policy_60.txt</span>
+            <span style={{ display: "inline-flex", gap: 14, alignItems: "center" }}>
+              <span style={{ opacity: 0.7 }}>SIGNED · 2026</span>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  background: C.night,
+                  color: C.gold,
+                  padding: "3px 10px",
+                }}
+              >
+                <span
+                  style={{
+                    width: 7,
+                    height: 7,
+                    background: C.gold,
+                    display: "inline-block",
+                    animation: "v2-pulse 1.6s ease-in-out infinite",
+                  }}
+                />
+                ACTIVE
+              </span>
+            </span>
+          </header>
+
+          {/* Body grid */}
+          <div
+            className="v2-guarantee-body"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, 1fr)",
+              gap: 0,
+            }}
+          >
+            {/* LEFT — huge 60% block */}
+            <div
+              className="v2-guarantee-left"
+              style={{
+                position: "relative",
+                padding: "56px 40px 48px",
+                borderRight: `2px solid ${C.gold}`,
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 10,
+                  fontWeight: 700,
+                  letterSpacing: "0.28em",
+                  textTransform: "uppercase",
+                  color: C.white40,
+                  marginBottom: 12,
+                }}
+              >
+                [ REFUND-60 / NO-QUESTIONS ]
+              </div>
+
+              <div
+                className="v2-guarantee-num"
+                style={{
+                  position: "relative",
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 700,
+                  fontSize: "clamp(96px, 13vw, 180px)",
+                  lineHeight: 0.85,
+                  letterSpacing: "-0.05em",
+                  color: C.gold,
+                  marginLeft: "-0.02em",
+                  textShadow: `5px 5px 0 ${C.night}`,
+                }}
+              >
+                60<span style={{ color: C.oldWhite }}>%</span>
+              </div>
+
+              {/* tape strip */}
+              <div
+                style={{
+                  marginTop: 28,
+                  background: C.gold,
+                  color: C.night,
+                  padding: "8px 14px",
+                  display: "inline-flex",
+                  gap: 18,
+                  alignItems: "center",
+                  fontFamily: "var(--font-mono)",
+                  fontWeight: 700,
+                  fontSize: 11,
+                  letterSpacing: "0.24em",
+                  textTransform: "uppercase",
+                  transform: "rotate(-1.2deg)",
+                  boxShadow: `4px 4px 0 ${C.night}`,
+                }}
+              >
+                <span>NO B.S.</span>
+                <span style={{ opacity: 0.55 }}>·</span>
+                <span>NO FORMS</span>
+                <span style={{ opacity: 0.55 }}>·</span>
+                <span>NO DRAMA</span>
+              </div>
+
+              {/* Vertical side-rail */}
+              <div
+                aria-hidden
+                className="v2-guarantee-rail"
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  bottom: 0,
+                  right: 0,
+                  width: 28,
+                  borderLeft: `1px solid ${C.white12}`,
+                  background: `repeating-linear-gradient(0deg, ${C.gold} 0 2px, transparent 2px 12px)`,
+                  opacity: 0.7,
+                }}
+              />
+            </div>
+
+            {/* RIGHT — copy + spec sheet */}
+            <div
+              className="v2-guarantee-right"
+              style={{
+                padding: "56px 44px 48px",
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              <h2
+                style={{
+                  margin: 0,
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 700,
+                  fontSize: "clamp(28px, 3.2vw, 46px)",
+                  lineHeight: 0.98,
+                  letterSpacing: "-0.025em",
+                  textTransform: "uppercase",
+                  maxWidth: "16ch",
+                }}
+              >
+                Si no vamos
+                <br />
+                para donde
+                <br />
+                <span
+                  style={{
+                    background: C.gold,
+                    color: C.night,
+                    padding: "2px 14px",
+                    display: "inline-block",
+                    boxShadow: `4px 4px 0 ${C.oldWhite}`,
+                  }}
+                >
+                  vos querés.
+                </span>
+              </h2>
+
+              <p
+                style={{
+                  marginTop: 28,
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 14,
+                  lineHeight: 1.6,
+                  color: C.white64,
+                  maxWidth: "44ch",
+                  borderLeft: `2px solid ${C.gold}`,
+                  paddingLeft: 14,
+                }}
+              >
+                La garantía no empieza cuando terminamos. Empieza desde el día
+                uno. Si en el proceso sentís que el diseño no representa lo que
+                querés — te reembolsamos el 60%. Sin formularios. Sin proceso
+                burocrático. Sin drama.
+              </p>
+
+              {/* Spec sheet */}
+              <dl
+                className="v2-guarantee-spec"
+                style={{
+                  marginTop: 36,
+                  padding: "20px 0 8px",
+                  borderTop: `1px dashed ${C.white20}`,
+                  borderBottom: `1px dashed ${C.white20}`,
+                  display: "grid",
+                  gridTemplateColumns: "1fr",
+                  gap: 0,
+                }}
+              >
+                {GUARANTEE_SPEC.map((row) => (
+                  <div
+                    key={row.k}
+                    className="v2-guarantee-row"
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "minmax(110px, 26%) 1fr auto",
+                      alignItems: "baseline",
+                      gap: 10,
+                      padding: "8px 0",
+                      fontFamily: "var(--font-mono)",
+                      fontSize: 12,
+                      letterSpacing: "0.04em",
+                      color: C.oldWhite,
+                    }}
+                  >
+                    <dt
+                      style={{
+                        fontWeight: 700,
+                        letterSpacing: "0.18em",
+                        textTransform: "uppercase",
+                        color: C.gold,
+                        fontSize: 10,
+                      }}
+                    >
+                      {row.k}
+                    </dt>
+                    <span
+                      aria-hidden
+                      style={{
+                        borderTop: `1px dotted ${C.white20}`,
+                        transform: "translateY(-3px)",
+                      }}
+                    />
+                    <dd
+                      style={{
+                        margin: 0,
+                        textAlign: "right",
+                        color: C.oldWhite,
+                      }}
+                    >
+                      {row.v}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <p
+                style={{
+                  marginTop: 24,
+                  fontFamily: "var(--font-mono)",
+                  fontStyle: "italic",
+                  fontSize: 12,
+                  lineHeight: 1.55,
+                  color: C.white40,
+                  maxWidth: "52ch",
+                }}
+              >
+                Esta no es una promesa de marketing. Es una apuesta real porque
+                sabemos lo que hacemos.
+              </p>
+            </div>
+          </div>
+
+          {/* Footer barcode-ish strip */}
+          <footer
+            className="v2-guarantee-foot"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 16,
+              padding: "10px 22px",
+              borderTop: `2px solid ${C.gold}`,
+              background: C.night,
+              color: C.gold,
+              fontFamily: "var(--font-mono)",
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: "0.28em",
+              textTransform: "uppercase",
+            }}
+          >
+            <span>// 90TH-WARRANTY · V1.0</span>
+            <span
+              aria-hidden
+              style={{
+                flex: 1,
+                margin: "0 18px",
+                height: 14,
+                backgroundImage: `repeating-linear-gradient(90deg, ${C.gold} 0 2px, transparent 2px 5px, ${C.gold} 5px 6px, transparent 6px 11px)`,
+              }}
+            />
+            <span>CHK · 0x90TH</span>
+          </footer>
         </div>
-
-        <h2
-          style={{
-            marginTop: 32,
-            fontFamily: "var(--font-display)",
-            fontWeight: 700,
-            fontSize: "clamp(14px, 1.4vw, 19px)",
-            lineHeight: 1.25,
-            letterSpacing: "-0.005em",
-            maxWidth: "30ch",
-            textTransform: "uppercase",
-          }}
-        >
-          Si no vamos para donde vos querés, te devolvemos el 60%.
-        </h2>
-
-        <p
-          style={{
-            marginTop: 24,
-            maxWidth: 640,
-            fontFamily: "var(--font-mono)",
-            fontSize: 15,
-            lineHeight: 1.6,
-            color: C.white64,
-          }}
-        >
-          La garantía no empieza cuando terminamos. Empieza desde el día uno. Si
-          en el proceso sentís que el diseño no representa lo que querés, que el
-          approach no es el correcto, o que simplemente no hacemos fit como
-          equipo — te reembolsamos el 60% del proyecto. Sin formularios. Sin
-          proceso burocrático. Sin drama.
-        </p>
-
-        <p
-          style={{
-            marginTop: 24,
-            maxWidth: 640,
-            fontFamily: "var(--font-mono)",
-            fontStyle: "italic",
-            fontSize: 13,
-            lineHeight: 1.55,
-            color: C.white40,
-          }}
-        >
-          Esta no es una promesa de marketing. Es una apuesta real porque
-          sabemos lo que hacemos. Si no somos el equipo correcto para vos, no
-          deberías pagarnos entero.
-        </p>
       </div>
     </section>
   );
@@ -1145,53 +1509,35 @@ function Differentiators() {
    08 — CASE STUDIES
    ────────────────────────────────────────────────────────────────── */
 type Case = {
-  glyph: string;
+  image: string;
   rubro: string;
   proyecto: string;
   href: string;
 };
 const CASES: Case[] = [
   {
-    glyph: "N",
-    rubro: "Consultoría · B2B",
-    proyecto: "Nexus Consulting",
-    href: "https://example.com/nexus",
-  },
-  {
-    glyph: "O",
+    image: "/projects/infomanager.jpg",
     rubro: "SaaS · Tech",
-    proyecto: "Orbita App",
-    href: "https://example.com/orbita",
+    proyecto: "Infomanager",
+    href: "https://www.infomanager.com.ar/",
   },
   {
-    glyph: "F",
-    rubro: "E-commerce · Retail",
-    proyecto: "Forma Studio",
-    href: "https://example.com/forma",
+    image: "/projects/romar.jpg",
+    rubro: "Holding · B2B",
+    proyecto: "Grupo Romar",
+    href: "https://gruporomar.com.ar/",
   },
   {
-    glyph: "K",
-    rubro: "Fintech · Latam",
-    proyecto: "Kairos Capital",
-    href: "https://example.com/kairos",
+    image: "/projects/garcia-hamilton.jpg",
+    rubro: "Inmobiliaria",
+    proyecto: "García Hamilton",
+    href: "https://www.ghamilton.com.ar/",
   },
   {
-    glyph: "V",
-    rubro: "Hospitality · Resort",
-    proyecto: "Vela Costera",
-    href: "https://example.com/vela",
-  },
-  {
-    glyph: "M",
-    rubro: "Health · Marketplace",
-    proyecto: "Médica Plus",
-    href: "https://example.com/medica",
-  },
-  {
-    glyph: "A",
-    rubro: "Architecture · Studio",
-    proyecto: "Arco & Línea",
-    href: "https://example.com/arco",
+    image: "/projects/terraflos.jpg",
+    rubro: "B2B · Industrial",
+    proyecto: "Terraflos",
+    href: "https://www.terraflos.com/",
   },
 ];
 
@@ -1367,6 +1713,23 @@ function Cases({ beep }: { beep: Beep }) {
             rel="noopener noreferrer"
             onMouseEnter={() => beep("hover")}
             onClick={() => beep("click")}
+            onMouseMove={(e) => {
+              const el = e.currentTarget;
+              const visual = el.querySelector<HTMLElement>(".v2-case-visual");
+              if (!visual) return;
+              const r = visual.getBoundingClientRect();
+              const nx = (e.clientX - r.left) / r.width - 0.5;
+              const ny = (e.clientY - r.top) / r.height - 0.5;
+              const max = 18;
+              visual.style.setProperty("--mx", `${(-nx * max).toFixed(2)}px`);
+              visual.style.setProperty("--my", `${(-ny * max).toFixed(2)}px`);
+            }}
+            onMouseLeave={(e) => {
+              const visual = e.currentTarget.querySelector<HTMLElement>(".v2-case-visual");
+              if (!visual) return;
+              visual.style.setProperty("--mx", "0px");
+              visual.style.setProperty("--my", "0px");
+            }}
             className="v2-case-card"
             style={{
               flex: "none",
@@ -1426,29 +1789,28 @@ function Cases({ beep }: { beep: Beep }) {
               style={{
                 aspectRatio: "5 / 3",
                 position: "relative",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
                 borderBottom: `1px solid ${C.white12}`,
                 overflow: "hidden",
                 transition: "border-color 160ms ease",
               }}
             >
-              <span
-                className="v2-case-glyph"
+              <div
+                aria-hidden
+                className="v2-case-image"
                 style={{
-                  fontFamily: "var(--font-display)",
-                  fontWeight: 700,
-                  fontSize: "clamp(120px, 16vw, 220px)",
-                  lineHeight: 1,
-                  letterSpacing: "-0.06em",
-                  color: C.white12,
-                  textTransform: "uppercase",
-                  transition: "color 160ms ease",
+                  position: "absolute",
+                  inset: "-8%",
+                  backgroundImage: `url(${c.image})`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                  imageRendering: "pixelated",
+                  transform:
+                    "translate3d(var(--mx, 0px), var(--my, 0px), 0) scale(1.08)",
+                  transition:
+                    "transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 200ms ease",
+                  willChange: "transform",
                 }}
-              >
-                {c.glyph}
-              </span>
+              />
             </div>
 
             <div
@@ -1617,29 +1979,15 @@ function FinalCTA({ beep }: { beep: Beep }) {
         venderte nada que no necesitás.
       </p>
 
-      <div style={{ marginTop: 56 }}>
-        <a
+      <div style={{ marginTop: 56, display: "inline-flex", justifyContent: "center" }}>
+        <BrutalButton
           href="mailto:hello@90th.tech"
+          size="lg"
           onMouseEnter={() => beep("hover")}
           onClick={() => beep("ok")}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 14,
-            fontFamily: "var(--font-mono)",
-            fontWeight: 700,
-            fontSize: 14,
-            letterSpacing: "0.18em",
-            textTransform: "uppercase",
-            padding: "22px 32px",
-            background: C.night,
-            color: C.oldWhite,
-            border: `1px solid ${C.night}`,
-            textDecoration: "none",
-          }}
         >
-          Quiero mi diagnóstico gratis →
-        </a>
+          Quiero mi diagnóstico gratis
+        </BrutalButton>
       </div>
 
       <div
@@ -1772,7 +2120,7 @@ export function V2() {
         }
         .v2-case-card:hover .v2-case-dot { background: ${C.night} !important; }
         .v2-case-card:hover .v2-case-visual { border-bottom-color: ${C.night32} !important; }
-        .v2-case-card:hover .v2-case-glyph { color: rgba(31,31,27,0.18) !important; }
+        .v2-case-card:hover .v2-case-image { filter: saturate(1.05) contrast(1.02); }
         .v2-case-card:hover .v2-case-rubro { color: ${C.night64} !important; }
         .v2-case-card:hover .v2-case-title { color: ${C.night} !important; }
         .v2-case-card:hover .v2-case-rule {
@@ -1796,15 +2144,24 @@ export function V2() {
           .v2-nav { padding: 14px 24px !important; }
           .v2-nav-links { gap: 18px !important; }
           .v2-nav-links a:not(.v2-nav-cta) { display: none; }
-          .v2-hero { padding: 88px 24px 32px !important; min-height: calc(100vh - 56px) !important; }
+          .v2-hero { padding: 24px 24px 32px !important; min-height: calc(100vh - 56px) !important; }
+          .v2-hero-h1 { margin-top: 64px !important; }
+          .v2-hero-scramble { font-size: clamp(12px, 3.6vw, 16px) !important; margin-top: 20px !important; }
+          .v2-hero-scramble-pill { white-space: normal !important; word-break: break-word; }
           .v2-hero-stats { grid-template-columns: repeat(2, 1fr) !important; gap: 16px !important; }
           .v2-offer { padding: 80px 24px !important; }
           .v2-offer-list { grid-template-columns: 1fr !important; }
           .v2-process { padding: 80px 24px 24px !important; }
           .v2-step { grid-template-columns: 1fr !important; gap: 16px !important; padding: 32px 0 !important; }
           .v2-step-ghost { font-size: 64px !important; right: 16px !important; }
-          .v2-guarantee { padding: 80px 24px !important; }
-          .v2-guarantee-frame { padding: 80px 28px 40px !important; }
+          .v2-guarantee { padding: 80px 20px !important; }
+          .v2-guarantee-body { grid-template-columns: 1fr !important; }
+          .v2-guarantee-left { border-right: none !important; border-bottom: 2px solid ${C.gold} !important; padding: 36px 24px 32px !important; }
+          .v2-guarantee-left .v2-guarantee-rail { display: none !important; }
+          .v2-guarantee-right { padding: 36px 24px 36px !important; }
+          .v2-guarantee-header { padding: 10px 16px !important; font-size: 10px !important; letter-spacing: 0.16em !important; }
+          .v2-guarantee-foot { padding: 10px 16px !important; }
+          .v2-guarantee-row { grid-template-columns: minmax(96px, 32%) 1fr auto !important; }
           .v2-diffs { padding: 80px 24px !important; }
           .v2-diffs-grid { grid-template-columns: 1fr !important; }
           .v2-cases { padding: 80px 0 80px 24px !important; }

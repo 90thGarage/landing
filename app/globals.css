@@ -110,3 +110,51 @@ html, body {
 @keyframes blink-yellow {
   50% { opacity: 0; }
 }
+
+/* ── BrutalButton — techy hover ────────────────────────────────────── */
+.brutal-btn,
+.brutal-btn:hover,
+.brutal-btn:focus,
+.brutal-btn:focus-visible {
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Scanlines on the label (pseudo-element absolute over the dark fill,
+   behind the children which are wrapped in a z-index:1 span). */
+.brutal-btn .brutal-btn-label::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0,
+    transparent 2px,
+    rgba(233, 230, 212, 0.08) 2px,
+    rgba(233, 230, 212, 0.08) 3px
+  );
+  opacity: 0;
+  transition: opacity 120ms steps(2);
+}
+.brutal-btn:hover .brutal-btn-label::before { opacity: 1; }
+
+/* Arrow stutter — tape-transport tick */
+.brutal-btn:hover .brutal-btn-arrow {
+  animation: brutal-tick 360ms steps(2) infinite;
+}
+@keyframes brutal-tick {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(2px); }
+}
+
+/* Icon tab inverts to night-on-cream — !important to win over inline styles */
+.brutal-btn:hover .brutal-btn-tab {
+  background: #1F1F1B !important;
+  color: #E9E6D4 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brutal-btn:hover .brutal-btn-arrow { animation: none; }
+}

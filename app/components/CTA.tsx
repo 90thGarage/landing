@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { Beep } from "./sound";
 import { useT } from "./i18n";
 import { S } from "./Scramble";
+import { BrutalButton } from "./BrutalButton";
 
 export function CTA({ beep }: { beep: Beep }) {
-  const [hover, setHover] = useState(false);
   const t = useT();
   return (
     <section
@@ -78,34 +77,14 @@ export function CTA({ beep }: { beep: Beep }) {
         >
           <S value={t.cta.copy} />
         </p>
-        <a
+        <BrutalButton
           href="mailto:hello@90th.tech"
-          onMouseEnter={() => {
-            setHover(true);
-            beep("hover");
-          }}
-          onMouseLeave={() => setHover(false)}
+          size="lg"
+          onMouseEnter={() => beep("hover")}
           onClick={() => beep("ok")}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 14,
-            fontFamily: "var(--font-mono)",
-            fontSize: 14,
-            fontWeight: 700,
-            letterSpacing: "0.18em",
-            textTransform: "uppercase",
-            padding: "20px 28px",
-            background: "#FFFB26",
-            color: "#1F1F1B",
-            border: "1px solid #FFFB26",
-            textDecoration: "none",
-            transform: hover ? "translate(0, 1px)" : "translate(0,0)",
-            transition: "transform 80ms steps(2)",
-          }}
         >
           <S value={t.cta.btn} />
-        </a>
+        </BrutalButton>
       </div>
 
       <div

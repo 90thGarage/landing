@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Beep } from "./sound";
 import { useT } from "./i18n";
 import { S } from "./Scramble";
+import { BrutalButton } from "./BrutalButton";
 
 const SCRAMBLE_CHARS =
   "!<>-_\\/[]{}—=+*^?#________ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -364,47 +365,22 @@ export function Hero({ beep }: { beep: Beep }) {
               flexWrap: "wrap",
             }}
           >
-            <a
+            <BrutalButton
               href="mailto:hello@90th.tech"
+              size="md"
               onClick={() => beep("click")}
               onMouseEnter={() => beep("hover")}
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontWeight: 700,
-                fontSize: 13,
-                letterSpacing: "0.12em",
-                textTransform: "uppercase",
-                padding: "14px 22px",
-                background: "#FFFB26",
-                color: "#1F1F1B",
-                border: "1px solid #FFFB26",
-                display: "inline-flex",
-                gap: 12,
-                alignItems: "center",
-                textDecoration: "none",
-              }}
             >
-              <S value={t.hero.cta1} /> <span>→</span>
-            </a>
-            <a
+              <S value={t.hero.cta1} />
+            </BrutalButton>
+            <BrutalButton
               href="#work"
+              size="md"
               onClick={() => beep("click")}
               onMouseEnter={() => beep("hover")}
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontWeight: 600,
-                fontSize: 13,
-                letterSpacing: "0.12em",
-                textTransform: "uppercase",
-                padding: "14px 22px",
-                background: "transparent",
-                color: "#E9E6D4",
-                border: "1px solid rgba(233,230,212,0.3)",
-                textDecoration: "none",
-              }}
             >
               <S value={t.hero.cta2} />
-            </a>
+            </BrutalButton>
           </div>
         </div>
 

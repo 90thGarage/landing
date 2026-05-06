@@ -80,12 +80,10 @@ const dict = {
       seeAll: "SEE ALL 28 PROJECTS →",
       openCase: "OPEN CASE →",
       items: {
-        northlabs: { title: "Synthetic Night", kind: "B2B internal tools" },
-        comma: { title: "Lovable MVP, week one.", kind: "Consumer / mobile" },
-        stage3: { title: "All actions recorded.", kind: "Fintech / dashboards" },
-        parallax: { title: "Property of 90th.", kind: "Marketplace / web" },
-        kettle: { title: "Boil it down.", kind: "AI / B2B SaaS" },
-        aurora: { title: "Earn the second visit.", kind: "Marketing / Webflow" },
+        infomanager: { title: "Infomanager.", kind: "SaaS / Tech" },
+        romar: { title: "Grupo Romar.", kind: "Holding / B2B" },
+        ghamilton: { title: "García Hamilton.", kind: "Real estate" },
+        terraflos: { title: "Terraflos.", kind: "B2B / Industrial" },
       },
     },
     trusted: {
@@ -252,12 +250,10 @@ const dict = {
       seeAll: "VER LOS 28 PROYECTOS →",
       openCase: "ABRIR CASO →",
       items: {
-        northlabs: { title: "Synthetic Night", kind: "Tools internos B2B" },
-        comma: { title: "MVP que enamoró, semana uno.", kind: "Consumer / mobile" },
-        stage3: { title: "Todas las acciones registradas.", kind: "Fintech / dashboards" },
-        parallax: { title: "Propiedad de 90th.", kind: "Marketplace / web" },
-        kettle: { title: "Reducilo al hueso.", kind: "IA / B2B SaaS" },
-        aurora: { title: "Ganate la segunda visita.", kind: "Marketing / Webflow" },
+        infomanager: { title: "Infomanager.", kind: "SaaS / Tech" },
+        romar: { title: "Grupo Romar.", kind: "Holding / B2B" },
+        ghamilton: { title: "García Hamilton.", kind: "Inmobiliaria" },
+        terraflos: { title: "Terraflos.", kind: "B2B / Industrial" },
       },
     },
     trusted: {
