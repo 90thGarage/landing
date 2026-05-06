@@ -154,12 +154,14 @@ function Hero({ beep }: { beep: Beep }) {
       className="v2-hero"
       style={{
         position: "relative",
-        minHeight: "calc(100vh - 110px)",
-        padding: "72px 56px 48px",
+        minHeight: "calc(100vh - 88px)",
+        padding: "120px 56px 40px",
         background: C.night,
         color: C.oldWhite,
         borderBottom: `1px solid ${C.white08}`,
         overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
       }}
     >
       {/* Pill */}
@@ -314,10 +316,10 @@ function Hero({ beep }: { beep: Beep }) {
         </a>
       </div>
 
-      {/* Stats */}
+      {/* Stats — pinned al bottom del hero */}
       <div
         style={{
-          marginTop: 96,
+          marginTop: "auto",
           paddingTop: 24,
           borderTop: `1px solid ${C.white12}`,
           display: "grid",
@@ -1794,8 +1796,8 @@ export function V2() {
           .v2-nav { padding: 14px 24px !important; }
           .v2-nav-links { gap: 18px !important; }
           .v2-nav-links a:not(.v2-nav-cta) { display: none; }
-          .v2-hero { padding: 56px 24px 56px !important; }
-          .v2-hero-stats { grid-template-columns: repeat(2, 1fr) !important; }
+          .v2-hero { padding: 88px 24px 32px !important; min-height: calc(100vh - 56px) !important; }
+          .v2-hero-stats { grid-template-columns: repeat(2, 1fr) !important; gap: 16px !important; }
           .v2-offer { padding: 80px 24px !important; }
           .v2-offer-list { grid-template-columns: 1fr !important; }
           .v2-process { padding: 80px 24px 24px !important; }
