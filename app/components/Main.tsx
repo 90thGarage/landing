@@ -6,6 +6,7 @@ import { Beep, useBeeper } from "./sound";
 import { BrutalButton } from "./BrutalButton";
 import { LangProvider, useT, useLang, type Lang } from "./i18n";
 import { S } from "./Scramble";
+import { mailtoHref } from "./mailto";
 
 const SCRAMBLE_CHARS =
   "!<>-_\\/[]{}—=+*^?#________ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -1977,7 +1978,7 @@ function FinalCTA({ beep }: { beep: Beep }) {
 
       <div style={{ marginTop: 56, display: "inline-flex", justifyContent: "center" }}>
         <BrutalButton
-          href="mailto:hello@90th.tech"
+          href={mailtoHref("hello@90th.tech", t.main.finalCTA.mailSubject)}
           size="lg"
           onMouseEnter={() => beep("hover")}
           onClick={() => beep("ok")}

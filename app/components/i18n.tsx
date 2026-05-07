@@ -360,6 +360,7 @@ const dict = {
         body:
           "Tell us about your project. We listen, we analyze, and in less than 24 hours we give you an honest, free diagnosis. No commitment. No selling you what you don't need.",
         cta: "Get my free diagnosis",
+        mailSubject: "Free diagnosis request — 90th",
         foot1: "We reply in less than 24 hours",
         foot2: "100% free diagnosis",
       },
@@ -730,6 +731,7 @@ const dict = {
         body:
           "Contanos tu proyecto. Lo escuchamos, lo analizamos y en menos de 24 horas te damos un diagnóstico honesto y gratuito. Sin compromiso. Sin venderte nada que no necesitás.",
         cta: "Quiero mi diagnóstico gratis",
+        mailSubject: "Pedido de diagnóstico gratis — 90th",
         foot1: "Respondemos en menos de 24 horas",
         foot2: "Diagnóstico 100% gratuito",
       },

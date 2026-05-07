@@ -4,6 +4,7 @@ import { Beep } from "./sound";
 import { useT } from "./i18n";
 import { S } from "./Scramble";
 import { BrutalButton } from "./BrutalButton";
+import { mailtoHref } from "./mailto";
 
 export function CTA({ beep }: { beep: Beep }) {
   const t = useT();
@@ -78,7 +79,7 @@ export function CTA({ beep }: { beep: Beep }) {
           <S value={t.cta.copy} />
         </p>
         <BrutalButton
-          href={`mailto:hello@90th.tech?subject=${encodeURIComponent(t.cta.mailSubject)}`}
+          href={mailtoHref("hello@90th.tech", t.cta.mailSubject)}
           size="lg"
           onMouseEnter={() => beep("hover")}
           onClick={() => beep("ok")}
@@ -100,7 +101,7 @@ export function CTA({ beep }: { beep: Beep }) {
       >
         {(
           [
-            { id: "email", k: t.cta.email, v: "hello@90th.tech", href: `mailto:hello@90th.tech?subject=${encodeURIComponent(t.cta.mailSubject)}` },
+            { id: "email", k: t.cta.email, v: "hello@90th.tech", href: mailtoHref("hello@90th.tech", t.cta.mailSubject) },
             { id: "calendar", k: t.cta.calendar, v: t.cta.calendarValue, href: "https://cal.com/90th" },
             { id: "signal", k: t.cta.signal, v: t.cta.signalValue, href: null },
           ] as const
