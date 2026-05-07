@@ -1,18 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Sidebar } from "./Sidebar";
-import { Hero } from "./Hero";
-import { ManifestoStrip } from "./ManifestoStrip";
-import { Services } from "./Services";
-import { SelectedWork } from "./SelectedWork";
-import { TrustedBy } from "./TrustedBy";
-import { ProcessVertical } from "./ProcessVertical";
-import { CTA } from "./CTA";
-import { Footer } from "./Footer";
-import { PixelCursor, PixelGridBg, RightRail } from "./Chrome";
-import { useBeeper } from "./sound";
-import { LangProvider, useLang } from "./i18n";
+import { Sidebar } from "../components/Sidebar";
+import { Hero } from "../components/Hero";
+import { ManifestoStrip } from "../components/ManifestoStrip";
+import { Services } from "../components/Services";
+import { SelectedWork } from "../components/SelectedWork";
+import { TrustedBy } from "../components/TrustedBy";
+import { ProcessVertical } from "../components/ProcessVertical";
+import { CTA } from "../components/CTA";
+import { Footer } from "../components/Footer";
+import { PixelCursor, PixelGridBg, RightRail } from "../components/Chrome";
+import { useBeeper } from "../components/sound";
+import { LangProvider, useLang } from "../components/i18n";
 
 const ROUTE_TO_ID: Record<string, string> = {
   "/work": "work",
@@ -21,7 +21,7 @@ const ROUTE_TO_ID: Record<string, string> = {
   "/contact": "contact",
 };
 
-function AppInner() {
+function LegacyInner() {
   const [soundOn, setSoundOn] = useState(true);
   const [active, setActive] = useState("/");
   const beep = useBeeper(soundOn);
@@ -70,10 +70,10 @@ function AppInner() {
   );
 }
 
-export function App() {
+export function Legacy() {
   return (
     <LangProvider>
-      <AppInner />
+      <LegacyInner />
     </LangProvider>
   );
 }

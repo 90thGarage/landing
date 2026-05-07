@@ -1,22 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PixelCursor, PixelGridBg, RightRail } from "../components/Chrome";
-import { Beep, useBeeper } from "../components/sound";
-import { BrutalButton } from "../components/BrutalButton";
+import { PixelCursor, PixelGridBg, RightRail } from "./Chrome";
+import { Beep, useBeeper } from "./sound";
+import { BrutalButton } from "./BrutalButton";
+import { LangProvider, useT, useLang, type Lang } from "./i18n";
+import { S } from "./Scramble";
 
 const SCRAMBLE_CHARS =
   "!<>-_\\/[]{}—=+*^?#________ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-const HERO_SCRAMBLE = [
-  "COSAS QUE FUNCIONAN DE VERDAD.",
-  "WEBS QUE GANAN LA SEGUNDA VISITA.",
-  "PRODUCTOS QUE LOS FUNDADORES USAN.",
-  "EL EQUIPO DE DEV QUE TU AGENCIA NO TIENE.",
-  "COSAS QUE FUNCIONAN DE VERDAD.",
-];
-
-function useHeroScramble(targets: string[], dwell = 2600, scrambleMs = 800) {
+function useHeroScramble(
+  targets: readonly string[],
+  dwell = 2600,
+  scrambleMs = 800,
+) {
   const [text, setText] = useState(targets[0] || "");
 
   useEffect(() => {
@@ -72,6 +70,7 @@ function useHeroScramble(targets: string[], dwell = 2600, scrambleMs = 800) {
       raf = requestAnimationFrame(tick);
     };
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setText(targets[0] || "");
     timeout = setTimeout(() => {
       next(targets[0], targets[1 % targets.length]);
@@ -127,17 +126,67 @@ const C = {
   white08: "rgba(233,230,212,0.08)",
 };
 
-const NAV_LINKS = [
-  { href: "#proceso", label: "Proceso" },
-  { href: "#garantia", label: "Garantía" },
-  { href: "#trabajo", label: "Trabajo" },
-  { href: "#contacto", label: "Contacto" },
-];
+/* ──────────────────────────────────────────────────────────────────
+   LANG TOGGLE
+   ────────────────────────────────────────────────────────────────── */
+function LangToggle({ beep }: { beep: Beep }) {
+  const { lang, setLang, t } = useLang();
+  const toggle = (l: Lang) => {
+    if (l === lang) return;
+    beep("click");
+    setLang(l);
+  };
+  const baseBtn = (active: boolean): React.CSSProperties => ({
+    fontFamily: "var(--font-mono)",
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: "0.18em",
+    padding: "4px 6px",
+    background: "transparent",
+    border: "none",
+    color: active ? C.gold : C.white40,
+    cursor: "pointer",
+    transition: "color 160ms ease",
+  });
+  return (
+    <span
+      role="group"
+      aria-label={t.main.nav.toggleAria}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 0,
+        marginRight: 8,
+      }}
+    >
+      <button
+        type="button"
+        onMouseEnter={() => beep("hover")}
+        onClick={() => toggle("EN")}
+        aria-pressed={lang === "EN"}
+        style={baseBtn(lang === "EN")}
+      >
+        EN
+      </button>
+      <span style={{ color: C.white20, fontSize: 11 }}>/</span>
+      <button
+        type="button"
+        onMouseEnter={() => beep("hover")}
+        onClick={() => toggle("ES")}
+        aria-pressed={lang === "ES"}
+        style={baseBtn(lang === "ES")}
+      >
+        ES
+      </button>
+    </span>
+  );
+}
 
 /* ──────────────────────────────────────────────────────────────────
    01 — NAV
    ────────────────────────────────────────────────────────────────── */
 function Nav({ beep }: { beep: Beep }) {
+  const t = useT();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -149,7 +198,7 @@ function Nav({ beep }: { beep: Beep }) {
 
   return (
     <nav
-      className="v2-nav"
+      className="m-nav"
       style={{
         position: "fixed",
         top: 0,
@@ -197,14 +246,14 @@ function Nav({ beep }: { beep: Beep }) {
       </a>
 
       <div
-        className="v2-nav-links"
+        className="m-nav-links"
         style={{
           display: "flex",
           alignItems: "center",
           gap: 36,
         }}
       >
-        {NAV_LINKS.map((l) => (
+        {t.main.nav.links.map((l) => (
           <a
             key={l.href}
             href={l.href}
@@ -220,16 +269,17 @@ function Nav({ beep }: { beep: Beep }) {
               textDecoration: "none",
             }}
           >
-            {l.label}
+            <S value={l.label} />
           </a>
         ))}
+        <LangToggle beep={beep} />
         <BrutalButton
           href="#contacto"
           size="sm"
           onMouseEnter={() => beep("hover")}
           onClick={() => beep("click")}
         >
-          Empezar
+          <S value={t.main.nav.cta} />
         </BrutalButton>
       </div>
     </nav>
@@ -240,12 +290,13 @@ function Nav({ beep }: { beep: Beep }) {
    02 — HERO
    ────────────────────────────────────────────────────────────────── */
 function Hero({ beep }: { beep: Beep }) {
-  const scrambleText = useHeroScramble(HERO_SCRAMBLE);
+  const t = useT();
+  const scrambleText = useHeroScramble(t.main.hero.scramble);
 
   return (
     <section
       id="top"
-      className="v2-hero"
+      className="m-hero"
       style={{
         position: "relative",
         minHeight: "calc(100vh - 88px)",
@@ -268,13 +319,15 @@ function Hero({ beep }: { beep: Beep }) {
           color: C.gold,
         }}
       >
-        {"▸ PROMPT > "}
-        <span style={{ color: C.white64 }}>./describe-90th-garage</span>
+        <S value={t.main.hero.prompt} />
+        <span style={{ color: C.white64 }}>
+          <S value={t.main.hero.promptValue} />
+        </span>
       </div>
 
       {/* Headline */}
       <h1
-        className="v2-hero-h1"
+        className="m-hero-h1"
         style={{
           fontFamily: "var(--font-display)",
           fontWeight: 700,
@@ -287,11 +340,11 @@ function Hero({ beep }: { beep: Beep }) {
         }}
       >
         <span style={{ display: "inline-flex", alignItems: "baseline" }}>
-          CONSTRUIMOS
+          <S value={t.main.hero.weBuild} />
           <HeroCursor />
         </span>
         <span
-          className="v2-hero-scramble"
+          className="m-hero-scramble"
           style={{
             display: "block",
             minHeight: "1em",
@@ -307,7 +360,7 @@ function Hero({ beep }: { beep: Beep }) {
           }}
         >
           <span
-            className="v2-hero-scramble-pill"
+            className="m-hero-scramble-pill"
             style={{
               background: C.gold,
               color: C.night,
@@ -333,12 +386,12 @@ function Hero({ beep }: { beep: Beep }) {
           color: C.white64,
         }}
       >
-        14 días. Stack a medida. Diseño que distingue.
+        <S value={t.main.hero.sub} />
       </p>
 
       {/* CTAs */}
       <div
-        className="v2-hero-ctas"
+        className="m-hero-ctas"
         style={{
           marginTop: 40,
           display: "flex",
@@ -353,7 +406,7 @@ function Hero({ beep }: { beep: Beep }) {
           onMouseEnter={() => beep("hover")}
           onClick={() => beep("click")}
         >
-          Quiero mi website
+          <S value={t.main.hero.cta1} />
         </BrutalButton>
         <a
           href="#proceso"
@@ -372,7 +425,7 @@ function Hero({ beep }: { beep: Beep }) {
             textDecorationColor: C.white40,
           }}
         >
-          Cómo trabajamos
+          <S value={t.main.hero.cta2} />
         </a>
       </div>
 
@@ -391,12 +444,13 @@ function Hero({ beep }: { beep: Beep }) {
           textTransform: "uppercase",
           color: C.white40,
         }}
-        className="v2-hero-stats"
+        className="m-hero-stats"
       >
-        <div>40+ proyectos</div>
-        <div>14 días entrega</div>
-        <div>60% garantizado</div>
-        <div>Framer · Next.js · Custom</div>
+        {t.main.hero.stats.map((s, i) => (
+          <div key={i}>
+            <S value={s} />
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -406,14 +460,7 @@ function Hero({ beep }: { beep: Beep }) {
    04 — THE OFFER
    ────────────────────────────────────────────────────────────────── */
 function Offer() {
-  const features = [
-    "Briefing estratégico profundo",
-    "Diseño custom que te distingue",
-    "Stack elegido para tu proyecto",
-    "Framer, Next.js o custom code",
-    "Deploy y handoff completo",
-    "Garantía activa durante todo el proceso",
-  ];
+  const t = useT();
 
   return (
     <section
@@ -424,7 +471,7 @@ function Offer() {
         borderTop: `1px solid ${C.night}`,
         borderBottom: `1px solid ${C.night}`,
       }}
-      className="v2-offer"
+      className="m-offer"
     >
       <div
         style={{
@@ -437,7 +484,7 @@ function Offer() {
           marginBottom: 48,
         }}
       >
-        {"// 01 — LA OFERTA"}
+        <S value={t.main.offer.indexLabel} />
       </div>
 
       <h2
@@ -452,9 +499,9 @@ function Offer() {
           textTransform: "uppercase",
         }}
       >
-        Una web de primera.
+        <S value={t.main.offer.title1} />
         <br />
-        En 14 días.
+        <S value={t.main.offer.title2} />
         <br />
         <span
           style={{
@@ -465,7 +512,7 @@ function Offer() {
             marginTop: 6,
           }}
         >
-          Sin vueltas.
+          <S value={t.main.offer.title3} />
         </span>
       </h2>
 
@@ -479,13 +526,11 @@ function Offer() {
           color: C.night64,
         }}
       >
-        Precio fijo. Timeline fijo. Diseño custom. Sin presupuestos eternos, sin
-        revisiones infinitas. Primero te entendemos, después construimos
-        exactamente lo que tu empresa necesita para diferenciarse.
+        <S value={t.main.offer.body} />
       </p>
 
       <ol
-        className="v2-offer-list"
+        className="m-offer-list"
         style={{
           marginTop: 64,
           padding: 0,
@@ -496,9 +541,9 @@ function Offer() {
           maxWidth: 980,
         }}
       >
-        {features.map((f, i) => (
+        {t.main.offer.features.map((f, i) => (
           <li
-            key={f}
+            key={i}
             style={{
               display: "grid",
               gridTemplateColumns: "44px 1fr",
@@ -522,7 +567,9 @@ function Offer() {
             >
               {String(i + 1).padStart(2, "0")}
             </span>
-            <span>{f}</span>
+            <span>
+              <S value={f} />
+            </span>
           </li>
         ))}
       </ol>
@@ -534,45 +581,8 @@ function Offer() {
 /* ──────────────────────────────────────────────────────────────────
    05 — PROCESS
    ────────────────────────────────────────────────────────────────── */
-type Step = {
-  days: string;
-  title: string;
-  body: string;
-  callout?: string;
-  deliverable: string;
-};
-
-const STEPS: Step[] = [
-  {
-    days: "Días 1–2",
-    title: "Brief & Estrategia",
-    body: "Llamada de kickoff profunda. Entendemos tu negocio, tu competencia y tu objetivo real. Definimos posicionamiento, mensaje y referencias visuales.",
-    callout:
-      "Si en este punto sentís que no hacemos fit, activás la garantía: te devolvemos el 60% sin preguntas.",
-    deliverable: "Mapa de estrategia + referencias aprobadas",
-  },
-  {
-    days: "Días 3–5",
-    title: "Diseño & Stack",
-    body: "Diseño de primera en Figma. No templates. No AI genérico. Elegimos el stack: Framer, Next.js, Webflow o custom code.",
-    callout: "Si el approach no va para donde querés, la garantía sigue activa.",
-    deliverable: "Diseño completo aprobado + arquitectura técnica",
-  },
-  {
-    days: "Días 6–11",
-    title: "Build & Desarrollo",
-    body: "Implementación con código limpio, responsive en todos los dispositivos. Formularios, analytics, SEO base y Open Graph.",
-    deliverable: "Sitio en staging para revisión",
-  },
-  {
-    days: "Días 12–14",
-    title: "Deploy & Handoff",
-    body: "Ajustes finales, QA completo. Tu sitio en producción con documentación, accesos y video walkthrough.",
-    deliverable: "Tu web live + todos los accesos",
-  },
-];
-
 function Process() {
+  const t = useT();
   return (
     <section
       id="proceso"
@@ -582,7 +592,7 @@ function Process() {
         padding: "120px 56px 40px",
         borderBottom: `1px solid ${C.white08}`,
       }}
-      className="v2-process"
+      className="m-process"
     >
       <div
         style={{
@@ -595,7 +605,7 @@ function Process() {
           marginBottom: 48,
         }}
       >
-        {"// 02 — CÓMO TRABAJAMOS"}
+        <S value={t.main.process.indexLabel} />
       </div>
 
       <h2
@@ -610,9 +620,9 @@ function Process() {
           textTransform: "uppercase",
         }}
       >
-        Entendemos.
+        <S value={t.main.process.title1} />
         <br />
-        Diseñamos.
+        <S value={t.main.process.title2} />
         <br />
         <span
           style={{
@@ -623,7 +633,7 @@ function Process() {
             marginTop: 6,
           }}
         >
-          Lanzamos.
+          <S value={t.main.process.title3} />
         </span>
       </h2>
 
@@ -637,8 +647,7 @@ function Process() {
           color: C.white64,
         }}
       >
-        No arrancamos en Figma. Arrancamos entendiéndote. Tu mercado, tu cliente,
-        qué te hace diferente. La estrategia viene antes que los pixels.
+        <S value={t.main.process.body} />
       </p>
 
       <div
@@ -647,10 +656,10 @@ function Process() {
           borderTop: `1px solid ${C.white12}`,
         }}
       >
-        {STEPS.map((step, i) => (
+        {t.main.process.steps.map((step, i) => (
           <div
-            key={step.title}
-            className="v2-step"
+            key={i}
+            className="m-step"
             style={{
               position: "relative",
               borderBottom: `1px solid ${C.white12}`,
@@ -664,7 +673,7 @@ function Process() {
           >
             <span
               aria-hidden
-              className="v2-step-ghost"
+              className="m-step-ghost"
               style={{
                 position: "absolute",
                 top: "50%",
@@ -695,7 +704,7 @@ function Process() {
                 color: C.gold,
               }}
             >
-              {step.days}
+              <S value={step.days} />
             </div>
 
             <div style={{ position: "relative" }}>
@@ -709,7 +718,7 @@ function Process() {
                   letterSpacing: "-0.025em",
                 }}
               >
-                {step.title}
+                <S value={step.title} />
               </h3>
               <p
                 style={{
@@ -721,9 +730,9 @@ function Process() {
                   maxWidth: 620,
                 }}
               >
-                {step.body}
+                <S value={step.body} />
               </p>
-              {step.callout ? (
+              {"callout" in step && step.callout ? (
                 <div
                   style={{
                     marginTop: 20,
@@ -737,7 +746,7 @@ function Process() {
                     maxWidth: 580,
                   }}
                 >
-                  {step.callout}
+                  <S value={step.callout} />
                 </div>
               ) : null}
             </div>
@@ -753,9 +762,11 @@ function Process() {
                 paddingTop: 6,
               }}
             >
-              <div style={{ marginBottom: 8 }}>Entregable</div>
+              <div style={{ marginBottom: 8 }}>
+                <S value={t.main.process.deliverableLabel} />
+              </div>
               <div style={{ color: C.gold, letterSpacing: "0.04em", textTransform: "none", fontSize: 14, lineHeight: 1.4 }}>
-                {step.deliverable}
+                <S value={step.deliverable} />
               </div>
             </div>
           </div>
@@ -799,16 +810,8 @@ function GCorner({ x, y }: { x: "l" | "r"; y: "t" | "b" }) {
   );
 }
 
-const GUARANTEE_SPEC: { k: string; v: string }[] = [
-  { k: "Trigger", v: "Tu llamada · día 1+" },
-  { k: "Proceso", v: "Email · sin formularios" },
-  { k: "Timing", v: "≤ 24 h · MON–FRI" },
-  { k: "Cobertura", v: "Brief, diseño, build" },
-  { k: "Reembolso", v: "60% · transferencia" },
-  { k: "Letra chica", v: "No hay" },
-];
-
 function Guarantee() {
+  const t = useT();
   return (
     <section
       id="garantia"
@@ -820,7 +823,7 @@ function Guarantee() {
         overflow: "hidden",
         backgroundImage: `repeating-linear-gradient(45deg, ${C.white08} 0 1px, transparent 1px 14px)`,
       }}
-      className="v2-guarantee"
+      className="m-guarantee"
     >
       <div
         style={{
@@ -828,7 +831,7 @@ function Guarantee() {
           maxWidth: 1180,
           margin: "0 auto",
         }}
-        className="v2-guarantee-stack"
+        className="m-guarantee-stack"
       >
         {/* Backplate — gold paper offset to mimic stacked card */}
         <div
@@ -853,7 +856,7 @@ function Guarantee() {
         />
 
         <div
-          className="v2-guarantee-frame"
+          className="m-guarantee-frame"
           style={{
             position: "relative",
             background: "#0E0E0B",
@@ -868,7 +871,7 @@ function Guarantee() {
 
           {/* Header — terminal/file stripe */}
           <header
-            className="v2-guarantee-header"
+            className="m-guarantee-header"
             style={{
               display: "flex",
               alignItems: "center",
@@ -885,9 +888,13 @@ function Guarantee() {
               textTransform: "uppercase",
             }}
           >
-            <span>policy_60.txt</span>
+            <span>
+              <S value={t.main.guarantee.filename} />
+            </span>
             <span style={{ display: "inline-flex", gap: 14, alignItems: "center" }}>
-              <span style={{ opacity: 0.7 }}>SIGNED · 2026</span>
+              <span style={{ opacity: 0.7 }}>
+                <S value={t.main.guarantee.signed} />
+              </span>
               <span
                 style={{
                   display: "inline-flex",
@@ -904,17 +911,17 @@ function Guarantee() {
                     height: 7,
                     background: C.gold,
                     display: "inline-block",
-                    animation: "v2-pulse 1.6s ease-in-out infinite",
+                    animation: "m-pulse 1.6s ease-in-out infinite",
                   }}
                 />
-                ACTIVE
+                <S value={t.main.guarantee.active} />
               </span>
             </span>
           </header>
 
           {/* Body grid */}
           <div
-            className="v2-guarantee-body"
+            className="m-guarantee-body"
             style={{
               display: "grid",
               gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, 1fr)",
@@ -923,7 +930,7 @@ function Guarantee() {
           >
             {/* LEFT — huge 60% block */}
             <div
-              className="v2-guarantee-left"
+              className="m-guarantee-left"
               style={{
                 position: "relative",
                 padding: "56px 40px 48px",
@@ -942,11 +949,11 @@ function Guarantee() {
                   marginBottom: 12,
                 }}
               >
-                [ REFUND-60 / NO-QUESTIONS ]
+                <S value={t.main.guarantee.refundLabel} />
               </div>
 
               <div
-                className="v2-guarantee-num"
+                className="m-guarantee-num"
                 style={{
                   position: "relative",
                   fontFamily: "var(--font-display)",
@@ -981,17 +988,25 @@ function Guarantee() {
                   boxShadow: `4px 4px 0 ${C.night}`,
                 }}
               >
-                <span>NO B.S.</span>
-                <span style={{ opacity: 0.55 }}>·</span>
-                <span>NO FORMS</span>
-                <span style={{ opacity: 0.55 }}>·</span>
-                <span>NO DRAMA</span>
+                {t.main.guarantee.tape.map((w, i) => (
+                  <span
+                    key={i}
+                    style={{ display: "inline-flex", gap: 18, alignItems: "center" }}
+                  >
+                    {i > 0 ? (
+                      <span style={{ opacity: 0.55 }}>·</span>
+                    ) : null}
+                    <span>
+                      <S value={w} />
+                    </span>
+                  </span>
+                ))}
               </div>
 
               {/* Vertical side-rail */}
               <div
                 aria-hidden
-                className="v2-guarantee-rail"
+                className="m-guarantee-rail"
                 style={{
                   position: "absolute",
                   top: 0,
@@ -1007,7 +1022,7 @@ function Guarantee() {
 
             {/* RIGHT — copy + spec sheet */}
             <div
-              className="v2-guarantee-right"
+              className="m-guarantee-right"
               style={{
                 padding: "56px 44px 48px",
                 display: "flex",
@@ -1026,9 +1041,9 @@ function Guarantee() {
                   maxWidth: "16ch",
                 }}
               >
-                Si no vamos
+                <S value={t.main.guarantee.title1} />
                 <br />
-                para donde
+                <S value={t.main.guarantee.title2} />
                 <br />
                 <span
                   style={{
@@ -1039,7 +1054,7 @@ function Guarantee() {
                     boxShadow: `4px 4px 0 ${C.oldWhite}`,
                   }}
                 >
-                  vos querés.
+                  <S value={t.main.guarantee.title3} />
                 </span>
               </h2>
 
@@ -1055,15 +1070,12 @@ function Guarantee() {
                   paddingLeft: 14,
                 }}
               >
-                La garantía no empieza cuando terminamos. Empieza desde el día
-                uno. Si en el proceso sentís que el diseño no representa lo que
-                querés — te reembolsamos el 60%. Sin formularios. Sin proceso
-                burocrático. Sin drama.
+                <S value={t.main.guarantee.body} />
               </p>
 
               {/* Spec sheet */}
               <dl
-                className="v2-guarantee-spec"
+                className="m-guarantee-spec"
                 style={{
                   marginTop: 36,
                   padding: "20px 0 8px",
@@ -1074,10 +1086,10 @@ function Guarantee() {
                   gap: 0,
                 }}
               >
-                {GUARANTEE_SPEC.map((row) => (
+                {t.main.guarantee.spec.map((row, idx) => (
                   <div
-                    key={row.k}
-                    className="v2-guarantee-row"
+                    key={idx}
+                    className="m-guarantee-row"
                     style={{
                       display: "grid",
                       gridTemplateColumns: "minmax(110px, 26%) 1fr auto",
@@ -1099,7 +1111,7 @@ function Guarantee() {
                         fontSize: 10,
                       }}
                     >
-                      {row.k}
+                      <S value={row.k} />
                     </dt>
                     <span
                       aria-hidden
@@ -1115,7 +1127,7 @@ function Guarantee() {
                         color: C.oldWhite,
                       }}
                     >
-                      {row.v}
+                      <S value={row.v} />
                     </dd>
                   </div>
                 ))}
@@ -1132,15 +1144,14 @@ function Guarantee() {
                   maxWidth: "52ch",
                 }}
               >
-                Esta no es una promesa de marketing. Es una apuesta real porque
-                sabemos lo que hacemos.
+                <S value={t.main.guarantee.note} />
               </p>
             </div>
           </div>
 
           {/* Footer barcode-ish strip */}
           <footer
-            className="v2-guarantee-foot"
+            className="m-guarantee-foot"
             style={{
               display: "flex",
               alignItems: "center",
@@ -1157,7 +1168,9 @@ function Guarantee() {
               textTransform: "uppercase",
             }}
           >
-            <span>// 90TH-WARRANTY · V1.0</span>
+            <span>
+              <S value={t.main.guarantee.footL} />
+            </span>
             <span
               aria-hidden
               style={{
@@ -1167,7 +1180,9 @@ function Guarantee() {
                 backgroundImage: `repeating-linear-gradient(90deg, ${C.gold} 0 2px, transparent 2px 5px, ${C.gold} 5px 6px, transparent 6px 11px)`,
               }}
             />
-            <span>CHK · 0x90TH</span>
+            <span>
+              <S value={t.main.guarantee.footR} />
+            </span>
           </footer>
         </div>
       </div>
@@ -1263,41 +1278,17 @@ function DiffIcon({ name, size = 28 }: { name: DiffIconName; size?: number }) {
   }
 }
 
-type Diff = { icon: DiffIconName; title: string; body: string };
-const DIFFS: Diff[] = [
-  {
-    icon: "spark",
-    title: "Diseño que diferencia",
-    body: "No usamos templates. Diseñamos desde cero para que cuando alguien entre a tu sitio, sepa inmediatamente que está ante algo serio.",
-  },
-  {
-    icon: "bolt",
-    title: "El stack correcto para vos",
-    body: "No hay un solo camino. Evaluamos tu proyecto y elegimos entre Framer, Next.js, Webflow o custom code según lo que necesitás.",
-  },
-  {
-    icon: "target",
-    title: "Orientado a convertir",
-    body: "Una web linda que no convierte es un costo. Cada sección y cada CTA está pensado para convertir visitantes en leads reales.",
-  },
-  {
-    icon: "dialog",
-    title: "Te entendemos antes de diseñar",
-    body: "Antes de abrir Figma, entendemos tu negocio y qué te hace distinto. La estrategia antes que los pixels.",
-  },
-  {
-    icon: "clock",
-    title: "14 días, en serio",
-    body: "Sin proyectos eternos. Timeline claro desde el día uno. Sabés exactamente dónde estamos en cada momento.",
-  },
-  {
-    icon: "shield",
-    title: "Garantía desde el proceso",
-    body: "60% de reembolso si durante el proceso no vemos que vamos en la dirección correcta. No al final. Desde adentro.",
-  },
+const DIFF_ICONS: DiffIconName[] = [
+  "spark",
+  "bolt",
+  "target",
+  "dialog",
+  "clock",
+  "shield",
 ];
 
 function Differentiators() {
+  const t = useT();
   return (
     <section
       style={{
@@ -1307,7 +1298,7 @@ function Differentiators() {
         borderTop: `1px solid ${C.white08}`,
         borderBottom: `1px solid ${C.white08}`,
       }}
-      className="v2-diffs"
+      className="m-diffs"
     >
       <div
         style={{
@@ -1320,7 +1311,7 @@ function Differentiators() {
           marginBottom: 48,
         }}
       >
-        {"// 03 — POR QUÉ NOSOTROS"}
+        <S value={t.main.diffs.indexLabel} />
       </div>
 
       <h2
@@ -1335,7 +1326,7 @@ function Differentiators() {
           textTransform: "uppercase",
         }}
       >
-        No todas las webs
+        <S value={t.main.diffs.title1} />
         <br />
         <span
           style={{
@@ -1346,7 +1337,7 @@ function Differentiators() {
             marginTop: 6,
           }}
         >
-          son iguales.
+          <S value={t.main.diffs.title2} />
         </span>
       </h2>
 
@@ -1360,11 +1351,11 @@ function Differentiators() {
           color: C.white64,
         }}
       >
-        La mayoría se ven igual porque las hicieron igual. Las nuestras no.
+        <S value={t.main.diffs.body} />
       </p>
 
       <div
-        className="v2-diffs-grid"
+        className="m-diffs-grid"
         style={{
           marginTop: 80,
           display: "grid",
@@ -1374,10 +1365,10 @@ function Differentiators() {
           borderLeft: `1px solid ${C.white12}`,
         }}
       >
-        {DIFFS.map((d, i) => (
+        {t.main.diffs.items.map((d, i) => (
           <article
-            key={d.title}
-            className="v2-diff-card"
+            key={i}
+            className="m-diff-card"
             style={{
               borderRight: `1px solid ${C.white12}`,
               borderBottom: `1px solid ${C.white12}`,
@@ -1386,7 +1377,7 @@ function Differentiators() {
             }}
           >
             <header
-              className="v2-diff-head"
+              className="m-diff-head"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -1412,7 +1403,7 @@ function Differentiators() {
                 }}
               >
                 <span
-                  className="v2-diff-dot"
+                  className="m-diff-dot"
                   style={{
                     width: 7,
                     height: 7,
@@ -1421,27 +1412,27 @@ function Differentiators() {
                     transition: "background 160ms ease",
                   }}
                 />
-                ITEM
+                <S value={t.main.diffs.itemLabel} />
               </span>
             </header>
 
             <div
-              className="v2-diff-body"
+              className="m-diff-body"
               style={{ padding: "36px 24px 40px" }}
             >
               <div
-                className="v2-diff-icon"
+                className="m-diff-icon"
                 style={{
                   color: C.gold,
                   marginBottom: 28,
                   transition: "color 160ms ease",
                 }}
               >
-                <DiffIcon name={d.icon} size={44} />
+                <DiffIcon name={DIFF_ICONS[i] ?? "spark"} size={44} />
               </div>
 
               <h3
-                className="v2-diff-title"
+                className="m-diff-title"
                 style={{
                   margin: 0,
                   fontFamily: "var(--font-display)",
@@ -1454,11 +1445,11 @@ function Differentiators() {
                   transition: "color 160ms ease",
                 }}
               >
-                {d.title}.
+                <S value={`${d.title}.`} />
               </h3>
 
               <div
-                className="v2-diff-rule"
+                className="m-diff-rule"
                 style={{
                   marginTop: 24,
                   width: 56,
@@ -1469,7 +1460,7 @@ function Differentiators() {
               />
 
               <p
-                className="v2-diff-text"
+                className="m-diff-text"
                 style={{
                   marginTop: 24,
                   fontFamily: "var(--font-mono)",
@@ -1479,11 +1470,11 @@ function Differentiators() {
                   transition: "color 160ms ease",
                 }}
               >
-                {d.body}
+                <S value={d.body} />
               </p>
 
               <div
-                className="v2-diff-foot"
+                className="m-diff-foot"
                 style={{
                   marginTop: 28,
                   fontFamily: "var(--font-mono)",
@@ -1508,46 +1499,43 @@ function Differentiators() {
 /* ──────────────────────────────────────────────────────────────────
    08 — CASE STUDIES
    ────────────────────────────────────────────────────────────────── */
+type CaseKey = "terraflos" | "infomanager" | "romar" | "ghamilton";
 type Case = {
+  key: CaseKey;
   image: string;
-  rubro: string;
-  proyecto: string;
   href: string;
 };
 const CASES: Case[] = [
   {
+    key: "terraflos",
+    image: "/projects/terraflos.jpg",
+    href: "https://www.terraflos.com/",
+  },
+  {
+    key: "infomanager",
     image: "/projects/infomanager.jpg",
-    rubro: "SaaS · Tech",
-    proyecto: "Infomanager",
     href: "https://www.infomanager.com.ar/",
   },
   {
+    key: "romar",
     image: "/projects/romar.jpg",
-    rubro: "Holding · B2B",
-    proyecto: "Grupo Romar",
     href: "https://gruporomar.com.ar/",
   },
   {
+    key: "ghamilton",
     image: "/projects/garcia-hamilton.jpg",
-    rubro: "Inmobiliaria",
-    proyecto: "García Hamilton",
     href: "https://www.ghamilton.com.ar/",
-  },
-  {
-    image: "/projects/terraflos.jpg",
-    rubro: "B2B · Industrial",
-    proyecto: "Terraflos",
-    href: "https://www.terraflos.com/",
   },
 ];
 
 function Cases({ beep }: { beep: Beep }) {
+  const t = useT();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
 
   const scrollBy = (dir: 1 | -1) => {
     const el = scrollerRef.current;
     if (!el) return;
-    const card = el.querySelector<HTMLElement>(".v2-case-card");
+    const card = el.querySelector<HTMLElement>(".m-case-card");
     const step = (card?.offsetWidth ?? 360) + 0; // borders shared, no gap
     el.scrollBy({ left: dir * step, behavior: "smooth" });
   };
@@ -1560,7 +1548,7 @@ function Cases({ beep }: { beep: Beep }) {
         color: C.oldWhite,
         padding: "120px 0 120px 56px",
       }}
-      className="v2-cases"
+      className="m-cases"
     >
       <div
         style={{
@@ -1571,7 +1559,7 @@ function Cases({ beep }: { beep: Beep }) {
           gap: 32,
           flexWrap: "wrap",
         }}
-        className="v2-cases-header"
+        className="m-cases-header"
       >
         <div>
           <div
@@ -1585,7 +1573,7 @@ function Cases({ beep }: { beep: Beep }) {
               marginBottom: 48,
             }}
           >
-            {"// 04 — TRABAJO REAL"}
+            <S value={t.main.cases.indexLabel} />
           </div>
 
           <h2
@@ -1599,7 +1587,7 @@ function Cases({ beep }: { beep: Beep }) {
               textTransform: "uppercase",
             }}
           >
-            Resultados{" "}
+            <S value={t.main.cases.title1} />{" "}
             <span
               style={{
                 background: C.gold,
@@ -1608,7 +1596,7 @@ function Cases({ beep }: { beep: Beep }) {
                 display: "inline-block",
               }}
             >
-              reales.
+              <S value={t.main.cases.title2} />
             </span>
           </h2>
 
@@ -1622,24 +1610,24 @@ function Cases({ beep }: { beep: Beep }) {
               color: C.white64,
             }}
           >
-            Algunos proyectos que lanzamos en los últimos meses.
+            <S value={t.main.cases.body} />
           </p>
         </div>
 
         <div
-          className="v2-cases-nav"
+          className="m-cases-nav"
           style={{ display: "flex", gap: 0, marginBottom: 4 }}
-          aria-label="Navegar trabajos"
+          aria-label={t.main.cases.navAria}
         >
           <button
             type="button"
-            aria-label="Anterior"
+            aria-label={t.main.cases.prevAria}
             onMouseEnter={() => beep("hover")}
             onClick={() => {
               beep("click");
               scrollBy(-1);
             }}
-            className="v2-cases-nav-btn"
+            className="m-cases-nav-btn"
             style={{
               width: 56,
               height: 56,
@@ -1660,13 +1648,13 @@ function Cases({ beep }: { beep: Beep }) {
           </button>
           <button
             type="button"
-            aria-label="Siguiente"
+            aria-label={t.main.cases.nextAria}
             onMouseEnter={() => beep("hover")}
             onClick={() => {
               beep("click");
               scrollBy(1);
             }}
-            className="v2-cases-nav-btn"
+            className="m-cases-nav-btn"
             style={{
               width: 56,
               height: 56,
@@ -1691,7 +1679,7 @@ function Cases({ beep }: { beep: Beep }) {
 
       <div
         ref={scrollerRef}
-        className="v2-cases-scroller"
+        className="m-cases-scroller"
         style={{
           marginTop: 72,
           display: "flex",
@@ -1707,7 +1695,7 @@ function Cases({ beep }: { beep: Beep }) {
       >
         {CASES.map((c, i) => (
           <a
-            key={c.proyecto}
+            key={c.key}
             href={c.href}
             target="_blank"
             rel="noopener noreferrer"
@@ -1715,7 +1703,7 @@ function Cases({ beep }: { beep: Beep }) {
             onClick={() => beep("click")}
             onMouseMove={(e) => {
               const el = e.currentTarget;
-              const visual = el.querySelector<HTMLElement>(".v2-case-visual");
+              const visual = el.querySelector<HTMLElement>(".m-case-visual");
               if (!visual) return;
               const r = visual.getBoundingClientRect();
               const nx = (e.clientX - r.left) / r.width - 0.5;
@@ -1725,12 +1713,12 @@ function Cases({ beep }: { beep: Beep }) {
               visual.style.setProperty("--my", `${(-ny * max).toFixed(2)}px`);
             }}
             onMouseLeave={(e) => {
-              const visual = e.currentTarget.querySelector<HTMLElement>(".v2-case-visual");
+              const visual = e.currentTarget.querySelector<HTMLElement>(".m-case-visual");
               if (!visual) return;
               visual.style.setProperty("--mx", "0px");
               visual.style.setProperty("--my", "0px");
             }}
-            className="v2-case-card"
+            className="m-case-card"
             style={{
               flex: "none",
               width: "clamp(280px, 30vw, 380px)",
@@ -1746,7 +1734,7 @@ function Cases({ beep }: { beep: Beep }) {
             }}
           >
             <header
-              className="v2-case-head"
+              className="m-case-head"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -1771,7 +1759,7 @@ function Cases({ beep }: { beep: Beep }) {
                 }}
               >
                 <span
-                  className="v2-case-dot"
+                  className="m-case-dot"
                   style={{
                     width: 7,
                     height: 7,
@@ -1780,12 +1768,12 @@ function Cases({ beep }: { beep: Beep }) {
                     transition: "background 160ms ease",
                   }}
                 />
-                LIVE
+                <S value={t.main.cases.live} />
               </span>
             </header>
 
             <div
-              className="v2-case-visual"
+              className="m-case-visual"
               style={{
                 aspectRatio: "5 / 3",
                 position: "relative",
@@ -1796,7 +1784,7 @@ function Cases({ beep }: { beep: Beep }) {
             >
               <div
                 aria-hidden
-                className="v2-case-image"
+                className="m-case-image"
                 style={{
                   position: "absolute",
                   inset: "-8%",
@@ -1814,7 +1802,7 @@ function Cases({ beep }: { beep: Beep }) {
             </div>
 
             <div
-              className="v2-case-body"
+              className="m-case-body"
               style={{
                 padding: "28px 24px 32px",
                 display: "flex",
@@ -1823,7 +1811,7 @@ function Cases({ beep }: { beep: Beep }) {
               }}
             >
               <div
-                className="v2-case-rubro"
+                className="m-case-rubro"
                 style={{
                   fontFamily: "var(--font-mono)",
                   fontSize: 10,
@@ -1835,11 +1823,11 @@ function Cases({ beep }: { beep: Beep }) {
                   transition: "color 160ms ease",
                 }}
               >
-                {c.rubro}
+                <S value={t.main.cases.items[c.key].rubro} />
               </div>
 
               <h3
-                className="v2-case-title"
+                className="m-case-title"
                 style={{
                   margin: 0,
                   fontFamily: "var(--font-display)",
@@ -1852,11 +1840,11 @@ function Cases({ beep }: { beep: Beep }) {
                   transition: "color 160ms ease",
                 }}
               >
-                {c.proyecto}.
+                <S value={`${t.main.cases.items[c.key].proyecto}.`} />
               </h3>
 
               <div
-                className="v2-case-rule"
+                className="m-case-rule"
                 style={{
                   marginTop: 20,
                   width: 56,
@@ -1867,7 +1855,7 @@ function Cases({ beep }: { beep: Beep }) {
               />
 
               <div
-                className="v2-case-foot"
+                className="m-case-foot"
                 style={{
                   marginTop: "auto",
                   paddingTop: 28,
@@ -1898,7 +1886,17 @@ function Cases({ beep }: { beep: Beep }) {
 /* ──────────────────────────────────────────────────────────────────
    09 — FINAL CTA
    ────────────────────────────────────────────────────────────────── */
+function nextMonthLabel(months: readonly string[]) {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return `${months[next.getMonth()]} ${next.getFullYear()}`;
+}
+
 function FinalCTA({ beep }: { beep: Beep }) {
+  const t = useT();
+  const slotsLabel = t.main.finalCTA.slotsTemplate
+    .replace("{n}", t.main.finalCTA.slotsCount)
+    .replace("{month}", nextMonthLabel(t.main.months));
   return (
     <section
       id="contacto"
@@ -1910,7 +1908,7 @@ function FinalCTA({ beep }: { beep: Beep }) {
         borderTop: `1px solid ${C.night08}`,
         borderBottom: `1px solid ${C.night08}`,
       }}
-      className="v2-final"
+      className="m-final"
     >
       <div
         style={{
@@ -1933,10 +1931,10 @@ function FinalCTA({ beep }: { beep: Beep }) {
             height: 7,
             background: C.apple,
             display: "inline-block",
-            animation: "v2-pulse 1.6s ease-in-out infinite",
+            animation: "m-pulse 1.6s ease-in-out infinite",
           }}
         />
-        2 slots disponibles · Junio 2026
+        <S value={slotsLabel} />
       </div>
 
       <h2
@@ -1951,7 +1949,7 @@ function FinalCTA({ beep }: { beep: Beep }) {
           textTransform: "uppercase",
         }}
       >
-        Estás a 14 días de tener la web que tu empresa{" "}
+        <S value={t.main.finalCTA.title1} />{" "}
         <span
           style={{
             background: C.apple,
@@ -1960,7 +1958,7 @@ function FinalCTA({ beep }: { beep: Beep }) {
             display: "inline-block",
           }}
         >
-          merece.
+          <S value={t.main.finalCTA.title2} />
         </span>
       </h2>
 
@@ -1974,9 +1972,7 @@ function FinalCTA({ beep }: { beep: Beep }) {
           color: C.night64,
         }}
       >
-        Contanos tu proyecto. Lo escuchamos, lo analizamos y en menos de 24
-        horas te damos un diagnóstico honesto y gratuito. Sin compromiso. Sin
-        venderte nada que no necesitás.
+        <S value={t.main.finalCTA.body} />
       </p>
 
       <div style={{ marginTop: 56, display: "inline-flex", justifyContent: "center" }}>
@@ -1986,7 +1982,7 @@ function FinalCTA({ beep }: { beep: Beep }) {
           onMouseEnter={() => beep("hover")}
           onClick={() => beep("ok")}
         >
-          Quiero mi diagnóstico gratis
+          <S value={t.main.finalCTA.cta} />
         </BrutalButton>
       </div>
 
@@ -2004,8 +2000,12 @@ function FinalCTA({ beep }: { beep: Beep }) {
           color: C.night64,
         }}
       >
-        <span>Respondemos en menos de 24 horas</span>
-        <span>Diagnóstico 100% gratuito</span>
+        <span>
+          <S value={t.main.finalCTA.foot1} />
+        </span>
+        <span>
+          <S value={t.main.finalCTA.foot2} />
+        </span>
       </div>
     </section>
   );
@@ -2014,7 +2014,8 @@ function FinalCTA({ beep }: { beep: Beep }) {
 /* ──────────────────────────────────────────────────────────────────
    10 — FOOTER
    ────────────────────────────────────────────────────────────────── */
-function FooterV2() {
+function MainFooter() {
+  const t = useT();
   return (
     <footer
       style={{
@@ -2027,8 +2028,9 @@ function FooterV2() {
         justifyContent: "space-between",
         gap: 24,
         flexWrap: "wrap",
+        minHeight: 84,
       }}
-      className="v2-footer"
+      className="m-footer"
     >
       <div style={{ lineHeight: 0 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2039,15 +2041,17 @@ function FooterV2() {
         />
       </div>
       <div
+        className="m-footer-copy"
         style={{
           fontFamily: "var(--font-mono)",
           fontSize: 11,
           letterSpacing: "0.16em",
           textTransform: "uppercase",
           color: C.white40,
+          whiteSpace: "nowrap",
         }}
       >
-        © 2026 90th · Diseño + código que convierte
+        <S value={t.main.footer.copyright} />
       </div>
     </footer>
   );
@@ -2056,7 +2060,7 @@ function FooterV2() {
 /* ──────────────────────────────────────────────────────────────────
    ROOT
    ────────────────────────────────────────────────────────────────── */
-export function V2() {
+function MainInner() {
   const beep = useBeeper(true);
 
   return (
@@ -2068,8 +2072,8 @@ export function V2() {
       <Nav beep={beep} />
 
       <main
-        id="v2-shell"
-        data-screen-label="V2 Home"
+        id="m-shell"
+        data-screen-label="Main Home"
         style={{ position: "relative", zIndex: 2, paddingTop: 88 }}
       >
         <Hero beep={beep} />
@@ -2079,7 +2083,7 @@ export function V2() {
         <Differentiators />
         <Cases beep={beep} />
         <FinalCTA beep={beep} />
-        <FooterV2 />
+        <MainFooter />
       </main>
 
       <style>{`
@@ -2088,90 +2092,99 @@ export function V2() {
           html { scroll-behavior: auto; }
         }
 
-        @keyframes v2-pulse {
+        @keyframes m-pulse {
           0%, 100% { opacity: 1; transform: scale(1); }
           50% { opacity: 0.45; transform: scale(0.85); }
         }
 
-        .v2-step:hover { background: rgba(233,230,212,0.025); }
-        .v2-step:hover .v2-step-ghost { color: rgba(233,230,212,0.18); }
+        .m-step:hover { background: rgba(233,230,212,0.025); }
+        .m-step:hover .m-step-ghost { color: rgba(233,230,212,0.18); }
 
-        .v2-diff-card { background: transparent; }
-        .v2-diff-card:hover { background: ${C.gold}; }
-        .v2-diff-card:hover .v2-diff-head {
+        .m-diff-card { background: transparent; }
+        .m-diff-card:hover { background: ${C.gold}; }
+        .m-diff-card:hover .m-diff-head {
           color: ${C.night64} !important;
           border-bottom-color: ${C.night32} !important;
         }
-        .v2-diff-card:hover .v2-diff-dot { background: ${C.night} !important; }
-        .v2-diff-card:hover .v2-diff-icon { color: ${C.night} !important; }
-        .v2-diff-card:hover .v2-diff-title { color: ${C.night} !important; }
-        .v2-diff-card:hover .v2-diff-rule {
+        .m-diff-card:hover .m-diff-dot { background: ${C.night} !important; }
+        .m-diff-card:hover .m-diff-icon { color: ${C.night} !important; }
+        .m-diff-card:hover .m-diff-title { color: ${C.night} !important; }
+        .m-diff-card:hover .m-diff-rule {
           background: ${C.night} !important;
           width: 88px !important;
         }
-        .v2-diff-card:hover .v2-diff-text { color: ${C.night} !important; }
-        .v2-diff-card:hover .v2-diff-foot { color: ${C.night} !important; }
+        .m-diff-card:hover .m-diff-text { color: ${C.night} !important; }
+        .m-diff-card:hover .m-diff-foot { color: ${C.night} !important; }
 
-        .v2-case-card { background: transparent; }
-        .v2-case-card:hover { background: ${C.gold}; }
-        .v2-case-card:hover .v2-case-head {
+        .m-case-card { background: transparent; }
+        .m-case-card:hover { background: ${C.gold}; }
+        .m-case-card:hover .m-case-head {
           color: ${C.night64} !important;
           border-bottom-color: ${C.night32} !important;
         }
-        .v2-case-card:hover .v2-case-dot { background: ${C.night} !important; }
-        .v2-case-card:hover .v2-case-visual { border-bottom-color: ${C.night32} !important; }
-        .v2-case-card:hover .v2-case-image { filter: saturate(1.05) contrast(1.02); }
-        .v2-case-card:hover .v2-case-rubro { color: ${C.night64} !important; }
-        .v2-case-card:hover .v2-case-title { color: ${C.night} !important; }
-        .v2-case-card:hover .v2-case-rule {
+        .m-case-card:hover .m-case-dot { background: ${C.night} !important; }
+        .m-case-card:hover .m-case-visual { border-bottom-color: ${C.night32} !important; }
+        .m-case-card:hover .m-case-image { filter: saturate(1.05) contrast(1.02); }
+        .m-case-card:hover .m-case-rubro { color: ${C.night64} !important; }
+        .m-case-card:hover .m-case-title { color: ${C.night} !important; }
+        .m-case-card:hover .m-case-rule {
           background: ${C.night} !important;
           width: 88px !important;
         }
-        .v2-case-card:hover .v2-case-foot { color: ${C.night} !important; }
+        .m-case-card:hover .m-case-foot { color: ${C.night} !important; }
 
-        .v2-cases-scroller { scrollbar-width: none; -ms-overflow-style: none; }
-        .v2-cases-scroller::-webkit-scrollbar { display: none; }
+        .m-cases-scroller { scrollbar-width: none; -ms-overflow-style: none; }
+        .m-cases-scroller::-webkit-scrollbar { display: none; }
 
-        .v2-cases-nav-btn:hover {
+        .m-cases-nav-btn:hover {
           background: ${C.gold};
           color: ${C.night};
           border-color: ${C.gold} !important;
         }
 
-        .v2-nav-cta:hover { background: ${C.oldWhite}; border-color: ${C.oldWhite}; }
+        .m-nav-cta:hover { background: ${C.oldWhite}; border-color: ${C.oldWhite}; }
 
         @media (max-width: 980px) {
-          .v2-nav { padding: 14px 24px !important; }
-          .v2-nav-links { gap: 18px !important; }
-          .v2-nav-links a:not(.v2-nav-cta) { display: none; }
-          .v2-hero { padding: 24px 24px 32px !important; min-height: calc(100vh - 56px) !important; }
-          .v2-hero-h1 { margin-top: 64px !important; }
-          .v2-hero-scramble { font-size: clamp(12px, 3.6vw, 16px) !important; margin-top: 20px !important; }
-          .v2-hero-scramble-pill { white-space: normal !important; word-break: break-word; }
-          .v2-hero-stats { grid-template-columns: repeat(2, 1fr) !important; gap: 16px !important; }
-          .v2-offer { padding: 80px 24px !important; }
-          .v2-offer-list { grid-template-columns: 1fr !important; }
-          .v2-process { padding: 80px 24px 24px !important; }
-          .v2-step { grid-template-columns: 1fr !important; gap: 16px !important; padding: 32px 0 !important; }
-          .v2-step-ghost { font-size: 64px !important; right: 16px !important; }
-          .v2-guarantee { padding: 80px 20px !important; }
-          .v2-guarantee-body { grid-template-columns: 1fr !important; }
-          .v2-guarantee-left { border-right: none !important; border-bottom: 2px solid ${C.gold} !important; padding: 36px 24px 32px !important; }
-          .v2-guarantee-left .v2-guarantee-rail { display: none !important; }
-          .v2-guarantee-right { padding: 36px 24px 36px !important; }
-          .v2-guarantee-header { padding: 10px 16px !important; font-size: 10px !important; letter-spacing: 0.16em !important; }
-          .v2-guarantee-foot { padding: 10px 16px !important; }
-          .v2-guarantee-row { grid-template-columns: minmax(96px, 32%) 1fr auto !important; }
-          .v2-diffs { padding: 80px 24px !important; }
-          .v2-diffs-grid { grid-template-columns: 1fr !important; }
-          .v2-cases { padding: 80px 0 80px 24px !important; }
-          .v2-cases-header { padding-right: 24px !important; }
-          .v2-cases-scroller { padding-right: 24px !important; }
-          .v2-case-card { width: clamp(260px, 78vw, 320px) !important; }
-          .v2-final { padding: 100px 24px !important; }
-          .v2-footer { padding: 24px !important; }
+          .m-nav { padding: 14px 24px !important; }
+          .m-nav-links { gap: 18px !important; }
+          .m-nav-links a:not(.m-nav-cta) { display: none; }
+          .m-hero { padding: 24px 24px 32px !important; min-height: calc(100vh - 56px) !important; }
+          .m-hero-h1 { margin-top: 64px !important; }
+          .m-hero-scramble { font-size: clamp(12px, 3.6vw, 16px) !important; margin-top: 20px !important; }
+          .m-hero-scramble-pill { white-space: normal !important; word-break: break-word; }
+          .m-hero-stats { grid-template-columns: repeat(2, 1fr) !important; gap: 16px !important; }
+          .m-offer { padding: 80px 24px !important; }
+          .m-offer-list { grid-template-columns: 1fr !important; }
+          .m-process { padding: 80px 24px 24px !important; }
+          .m-step { grid-template-columns: 1fr !important; gap: 16px !important; padding: 32px 0 !important; }
+          .m-step-ghost { font-size: 64px !important; right: 16px !important; }
+          .m-guarantee { padding: 80px 20px !important; }
+          .m-guarantee-body { grid-template-columns: 1fr !important; }
+          .m-guarantee-left { border-right: none !important; border-bottom: 2px solid ${C.gold} !important; padding: 36px 24px 32px !important; }
+          .m-guarantee-left .m-guarantee-rail { display: none !important; }
+          .m-guarantee-right { padding: 36px 24px 36px !important; }
+          .m-guarantee-header { padding: 10px 16px !important; font-size: 10px !important; letter-spacing: 0.16em !important; }
+          .m-guarantee-foot { padding: 10px 16px !important; }
+          .m-guarantee-row { grid-template-columns: minmax(96px, 32%) 1fr auto !important; }
+          .m-diffs { padding: 80px 24px !important; }
+          .m-diffs-grid { grid-template-columns: 1fr !important; }
+          .m-cases { padding: 80px 0 80px 24px !important; }
+          .m-cases-header { padding-right: 24px !important; }
+          .m-cases-scroller { padding-right: 24px !important; }
+          .m-case-card { width: clamp(260px, 78vw, 320px) !important; }
+          .m-final { padding: 100px 24px !important; }
+          .m-footer { padding: 24px !important; min-height: 0 !important; }
+          .m-footer-copy { white-space: normal !important; }
         }
       `}</style>
     </>
+  );
+}
+
+export function Main() {
+  return (
+    <LangProvider defaultLang="ES" storageKey="lang-main">
+      <MainInner />
+    </LangProvider>
   );
 }

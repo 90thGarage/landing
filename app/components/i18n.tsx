@@ -181,6 +181,205 @@ const dict = {
         "this site was hand-built. no templates. no page builders. every pixel earns its place.",
       escHint: "press [ESC] to close.",
     },
+    main: {
+      nav: {
+        links: [
+          { href: "#proceso", label: "Process" },
+          { href: "#garantia", label: "Guarantee" },
+          { href: "#trabajo", label: "Work" },
+          { href: "#contacto", label: "Contact" },
+        ],
+        cta: "Start",
+        toggleAria: "Switch language",
+      },
+      hero: {
+        prompt: "▸ PROMPT > ",
+        promptValue: "./describe-90th-garage",
+        weBuild: "WE BUILD",
+        scramble: [
+          "STUFF THAT ACTUALLY WORKS.",
+          "SITES THAT EARN THE SECOND VISIT.",
+          "PRODUCTS FOUNDERS ACTUALLY USE.",
+          "THE DEV TEAM YOUR AGENCY DOESN'T HAVE.",
+          "STUFF THAT ACTUALLY WORKS.",
+        ],
+        sub: "14 days. Custom stack. Design that stands out.",
+        cta1: "I want my website",
+        cta2: "How we work",
+        stats: [
+          "40+ projects",
+          "14 day delivery",
+          "60% guaranteed",
+          "Framer · Next.js · Custom",
+        ],
+      },
+      offer: {
+        indexLabel: "// 01 — THE OFFER",
+        title1: "A first-class website.",
+        title2: "In 14 days.",
+        title3: "No fuss.",
+        body:
+          "Fixed price. Fixed timeline. Custom design. No endless quotes, no infinite revisions. First we understand you, then we build exactly what your company needs to stand out.",
+        features: [
+          "Deep strategic briefing",
+          "Custom design that sets you apart",
+          "Stack chosen for your project",
+          "Framer, Next.js or custom code",
+          "Full deploy and handoff",
+          "Active guarantee throughout the process",
+        ],
+      },
+      process: {
+        indexLabel: "// 02 — HOW WE WORK",
+        title1: "We listen.",
+        title2: "We design.",
+        title3: "We ship.",
+        body:
+          "We don't start in Figma. We start by understanding you. Your market, your customer, what makes you different. Strategy comes before pixels.",
+        deliverableLabel: "Deliverable",
+        steps: [
+          {
+            days: "Days 1–2",
+            title: "Brief & Strategy",
+            body:
+              "Deep kickoff call. We understand your business, your competition and your real goal. We define positioning, message and visual references.",
+            callout:
+              "If at this point you feel we're not a fit, you trigger the guarantee: we refund 60% with no questions.",
+            deliverable: "Strategy map + approved references",
+          },
+          {
+            days: "Days 3–5",
+            title: "Design & Stack",
+            body:
+              "First-class design in Figma. No templates. No generic AI. We pick the stack: Framer, Next.js, Webflow or custom code.",
+            callout:
+              "If the approach isn't going where you want, the guarantee stays active.",
+            deliverable: "Full approved design + technical architecture",
+          },
+          {
+            days: "Days 6–11",
+            title: "Build & Development",
+            body:
+              "Implementation with clean code, responsive on every device. Forms, analytics, base SEO and Open Graph.",
+            deliverable: "Site on staging for review",
+          },
+          {
+            days: "Days 12–14",
+            title: "Deploy & Handoff",
+            body:
+              "Final tweaks, full QA. Your site in production with documentation, access and a video walkthrough.",
+            deliverable: "Your site live + every credential",
+          },
+        ],
+      },
+      guarantee: {
+        filename: "policy_60.txt",
+        signed: "SIGNED · 2026",
+        active: "ACTIVE",
+        refundLabel: "[ REFUND-60 / NO-QUESTIONS ]",
+        tape: ["NO B.S.", "NO FORMS", "NO DRAMA"],
+        title1: "If we're not",
+        title2: "going where",
+        title3: "you want.",
+        body:
+          "The guarantee doesn't kick in when we finish. It starts on day one. If during the process you feel the design doesn't represent what you want — we refund 60%. No forms. No bureaucracy. No drama.",
+        spec: [
+          { k: "Trigger", v: "Your call · day 1+" },
+          { k: "Process", v: "Email · no forms" },
+          { k: "Timing", v: "≤ 24 h · MON–FRI" },
+          { k: "Coverage", v: "Brief, design, build" },
+          { k: "Refund", v: "60% · wire transfer" },
+          { k: "Fine print", v: "There isn't any" },
+        ],
+        note:
+          "This isn't a marketing promise. It's a real bet because we know what we're doing.",
+        footL: "// 90TH-WARRANTY · V1.0",
+        footR: "CHK · 0x90TH",
+      },
+      diffs: {
+        indexLabel: "// 03 — WHY US",
+        title1: "Not all websites",
+        title2: "are the same.",
+        body: "Most look alike because they were built alike. Ours aren't.",
+        itemLabel: "ITEM",
+        items: [
+          {
+            title: "Design that stands out",
+            body:
+              "We don't use templates. We design from scratch so when someone lands on your site, they immediately know they're looking at something serious.",
+          },
+          {
+            title: "The right stack for you",
+            body:
+              "There's no single path. We size up your project and pick between Framer, Next.js, Webflow or custom code based on what you actually need.",
+          },
+          {
+            title: "Built to convert",
+            body:
+              "A pretty site that doesn't convert is a cost. Every section and every CTA is designed to turn visitors into real leads.",
+          },
+          {
+            title: "We get you before we design",
+            body:
+              "Before opening Figma, we understand your business and what makes you different. Strategy before pixels.",
+          },
+          {
+            title: "14 days, for real",
+            body:
+              "No endless projects. Clear timeline from day one. You know exactly where we are at every moment.",
+          },
+          {
+            title: "Guarantee from the process",
+            body:
+              "60% refund if during the process we don't see we're going in the right direction. Not at the end. From the inside.",
+          },
+        ],
+      },
+      cases: {
+        indexLabel: "// 04 — REAL WORK",
+        title1: "Real",
+        title2: "results.",
+        body: "Some projects we shipped in the last few months.",
+        navAria: "Navigate work",
+        prevAria: "Previous",
+        nextAria: "Next",
+        live: "LIVE",
+        items: {
+          terraflos: { rubro: "B2B · Industrial", proyecto: "Terraflos" },
+          infomanager: { rubro: "SaaS · Tech", proyecto: "Infomanager" },
+          romar: { rubro: "Holding · B2B", proyecto: "Grupo Romar" },
+          ghamilton: { rubro: "Real estate", proyecto: "García Hamilton" },
+        },
+      },
+      finalCTA: {
+        slotsTemplate: "{n} slots available · {month}",
+        slotsCount: "2",
+        title1: "You're 14 days from the website your company",
+        title2: "deserves.",
+        body:
+          "Tell us about your project. We listen, we analyze, and in less than 24 hours we give you an honest, free diagnosis. No commitment. No selling you what you don't need.",
+        cta: "Get my free diagnosis",
+        foot1: "We reply in less than 24 hours",
+        foot2: "100% free diagnosis",
+      },
+      months: [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+      ],
+      footer: {
+        copyright: "© 2026 90th · Design + code that converts",
+      },
+    },
   },
   ES: {
     hero: {
@@ -351,6 +550,205 @@ const dict = {
         "este sitio se hizo a mano. sin templates. sin page builders. cada pixel se gana su lugar.",
       escHint: "apretá [ESC] para cerrar.",
     },
+    main: {
+      nav: {
+        links: [
+          { href: "#proceso", label: "Proceso" },
+          { href: "#garantia", label: "Garantía" },
+          { href: "#trabajo", label: "Trabajo" },
+          { href: "#contacto", label: "Contacto" },
+        ],
+        cta: "Empezar",
+        toggleAria: "Cambiar idioma",
+      },
+      hero: {
+        prompt: "▸ PROMPT > ",
+        promptValue: "./describe-90th-garage",
+        weBuild: "CONSTRUIMOS",
+        scramble: [
+          "COSAS QUE FUNCIONAN DE VERDAD.",
+          "WEBS QUE GANAN LA SEGUNDA VISITA.",
+          "PRODUCTOS QUE LOS FUNDADORES USAN.",
+          "EL EQUIPO DE DEV QUE TU AGENCIA NO TIENE.",
+          "COSAS QUE FUNCIONAN DE VERDAD.",
+        ],
+        sub: "14 días. Stack a medida. Diseño que distingue.",
+        cta1: "Quiero mi website",
+        cta2: "Cómo trabajamos",
+        stats: [
+          "40+ proyectos",
+          "14 días entrega",
+          "60% garantizado",
+          "Framer · Next.js · Custom",
+        ],
+      },
+      offer: {
+        indexLabel: "// 01 — LA OFERTA",
+        title1: "Una web de primera.",
+        title2: "En 14 días.",
+        title3: "Sin vueltas.",
+        body:
+          "Precio fijo. Timeline fijo. Diseño custom. Sin presupuestos eternos, sin revisiones infinitas. Primero te entendemos, después construimos exactamente lo que tu empresa necesita para diferenciarse.",
+        features: [
+          "Briefing estratégico profundo",
+          "Diseño custom que te distingue",
+          "Stack elegido para tu proyecto",
+          "Framer, Next.js o custom code",
+          "Deploy y handoff completo",
+          "Garantía activa durante todo el proceso",
+        ],
+      },
+      process: {
+        indexLabel: "// 02 — CÓMO TRABAJAMOS",
+        title1: "Entendemos.",
+        title2: "Diseñamos.",
+        title3: "Lanzamos.",
+        body:
+          "No arrancamos en Figma. Arrancamos entendiéndote. Tu mercado, tu cliente, qué te hace diferente. La estrategia viene antes que los pixels.",
+        deliverableLabel: "Entregable",
+        steps: [
+          {
+            days: "Días 1–2",
+            title: "Brief & Estrategia",
+            body:
+              "Llamada de kickoff profunda. Entendemos tu negocio, tu competencia y tu objetivo real. Definimos posicionamiento, mensaje y referencias visuales.",
+            callout:
+              "Si en este punto sentís que no hacemos fit, activás la garantía: te devolvemos el 60% sin preguntas.",
+            deliverable: "Mapa de estrategia + referencias aprobadas",
+          },
+          {
+            days: "Días 3–5",
+            title: "Diseño & Stack",
+            body:
+              "Diseño de primera en Figma. No templates. No AI genérico. Elegimos el stack: Framer, Next.js, Webflow o custom code.",
+            callout:
+              "Si el approach no va para donde querés, la garantía sigue activa.",
+            deliverable: "Diseño completo aprobado + arquitectura técnica",
+          },
+          {
+            days: "Días 6–11",
+            title: "Build & Desarrollo",
+            body:
+              "Implementación con código limpio, responsive en todos los dispositivos. Formularios, analytics, SEO base y Open Graph.",
+            deliverable: "Sitio en staging para revisión",
+          },
+          {
+            days: "Días 12–14",
+            title: "Deploy & Handoff",
+            body:
+              "Ajustes finales, QA completo. Tu sitio en producción con documentación, accesos y video walkthrough.",
+            deliverable: "Tu web live + todos los accesos",
+          },
+        ],
+      },
+      guarantee: {
+        filename: "policy_60.txt",
+        signed: "SIGNED · 2026",
+        active: "ACTIVE",
+        refundLabel: "[ REFUND-60 / NO-QUESTIONS ]",
+        tape: ["NO B.S.", "NO FORMS", "NO DRAMA"],
+        title1: "Si no vamos",
+        title2: "para donde",
+        title3: "vos querés.",
+        body:
+          "La garantía no empieza cuando terminamos. Empieza desde el día uno. Si en el proceso sentís que el diseño no representa lo que querés — te reembolsamos el 60%. Sin formularios. Sin proceso burocrático. Sin drama.",
+        spec: [
+          { k: "Trigger", v: "Tu llamada · día 1+" },
+          { k: "Proceso", v: "Email · sin formularios" },
+          { k: "Timing", v: "≤ 24 h · MON–FRI" },
+          { k: "Cobertura", v: "Brief, diseño, build" },
+          { k: "Reembolso", v: "60% · transferencia" },
+          { k: "Letra chica", v: "No hay" },
+        ],
+        note:
+          "Esta no es una promesa de marketing. Es una apuesta real porque sabemos lo que hacemos.",
+        footL: "// 90TH-WARRANTY · V1.0",
+        footR: "CHK · 0x90TH",
+      },
+      diffs: {
+        indexLabel: "// 03 — POR QUÉ NOSOTROS",
+        title1: "No todas las webs",
+        title2: "son iguales.",
+        body: "La mayoría se ven igual porque las hicieron igual. Las nuestras no.",
+        itemLabel: "ITEM",
+        items: [
+          {
+            title: "Diseño que diferencia",
+            body:
+              "No usamos templates. Diseñamos desde cero para que cuando alguien entre a tu sitio, sepa inmediatamente que está ante algo serio.",
+          },
+          {
+            title: "El stack correcto para vos",
+            body:
+              "No hay un solo camino. Evaluamos tu proyecto y elegimos entre Framer, Next.js, Webflow o custom code según lo que necesitás.",
+          },
+          {
+            title: "Orientado a convertir",
+            body:
+              "Una web linda que no convierte es un costo. Cada sección y cada CTA está pensado para convertir visitantes en leads reales.",
+          },
+          {
+            title: "Te entendemos antes de diseñar",
+            body:
+              "Antes de abrir Figma, entendemos tu negocio y qué te hace distinto. La estrategia antes que los pixels.",
+          },
+          {
+            title: "14 días, en serio",
+            body:
+              "Sin proyectos eternos. Timeline claro desde el día uno. Sabés exactamente dónde estamos en cada momento.",
+          },
+          {
+            title: "Garantía desde el proceso",
+            body:
+              "60% de reembolso si durante el proceso no vemos que vamos en la dirección correcta. No al final. Desde adentro.",
+          },
+        ],
+      },
+      cases: {
+        indexLabel: "// 04 — TRABAJO REAL",
+        title1: "Resultados",
+        title2: "reales.",
+        body: "Algunos proyectos que lanzamos en los últimos meses.",
+        navAria: "Navegar trabajos",
+        prevAria: "Anterior",
+        nextAria: "Siguiente",
+        live: "LIVE",
+        items: {
+          terraflos: { rubro: "B2B · Industrial", proyecto: "Terraflos" },
+          infomanager: { rubro: "SaaS · Tech", proyecto: "Infomanager" },
+          romar: { rubro: "Holding · B2B", proyecto: "Grupo Romar" },
+          ghamilton: { rubro: "Inmobiliaria", proyecto: "García Hamilton" },
+        },
+      },
+      finalCTA: {
+        slotsTemplate: "{n} slots disponibles · {month}",
+        slotsCount: "2",
+        title1: "Estás a 14 días de tener la web que tu empresa",
+        title2: "merece.",
+        body:
+          "Contanos tu proyecto. Lo escuchamos, lo analizamos y en menos de 24 horas te damos un diagnóstico honesto y gratuito. Sin compromiso. Sin venderte nada que no necesitás.",
+        cta: "Quiero mi diagnóstico gratis",
+        foot1: "Respondemos en menos de 24 horas",
+        foot2: "Diagnóstico 100% gratuito",
+      },
+      months: [
+        "Enero",
+        "Febrero",
+        "Marzo",
+        "Abril",
+        "Mayo",
+        "Junio",
+        "Julio",
+        "Agosto",
+        "Septiembre",
+        "Octubre",
+        "Noviembre",
+        "Diciembre",
+      ],
+      footer: {
+        copyright: "© 2026 90th · Diseño + código que convierte",
+      },
+    },
   },
 } as const;
 
@@ -371,21 +769,28 @@ type LangCtx = {
 
 const LangContext = createContext<LangCtx | null>(null);
 
-export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("EN");
+export function LangProvider({
+  children,
+  defaultLang = "EN",
+  storageKey = "lang",
+}: {
+  children: ReactNode;
+  defaultLang?: Lang;
+  storageKey?: string;
+}) {
+  const [lang, setLangState] = useState<Lang>(defaultLang);
   const [langTick, setLangTick] = useState(0);
 
   useEffect(() => {
-    // Default is EN. Only switch if the user explicitly chose ES before.
     const stored =
       typeof window !== "undefined"
-        ? (localStorage.getItem("lang") as Lang | null)
+        ? (localStorage.getItem(storageKey) as Lang | null)
         : null;
-    if (stored === "ES") {
+    if (stored && stored !== defaultLang && (stored === "EN" || stored === "ES")) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLangState("ES");
+      setLangState(stored);
     }
-  }, []);
+  }, [defaultLang, storageKey]);
 
   useEffect(() => {
     if (typeof document !== "undefined") {
@@ -398,7 +803,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
       if (prev !== l) setLangTick((x) => x + 1);
       return l;
     });
-    if (typeof window !== "undefined") localStorage.setItem("lang", l);
+    if (typeof window !== "undefined") localStorage.setItem(storageKey, l);
   };
 
   const value = useMemo(
