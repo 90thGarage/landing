@@ -1642,6 +1642,7 @@ function Cases({ beep }: { beep: Beep }) {
               fontFamily: "var(--font-mono)",
               fontSize: 18,
               padding: 0,
+              position: "relative",
               transition: "background 160ms ease, color 160ms ease, border-color 160ms ease",
             }}
           >
@@ -1660,7 +1661,6 @@ function Cases({ beep }: { beep: Beep }) {
               width: 56,
               height: 56,
               border: `1px solid ${C.white12}`,
-              borderLeft: "none",
               background: "transparent",
               color: C.oldWhite,
               cursor: "pointer",
@@ -1670,6 +1670,8 @@ function Cases({ beep }: { beep: Beep }) {
               fontFamily: "var(--font-mono)",
               fontSize: 18,
               padding: 0,
+              position: "relative",
+              marginLeft: -1,
               transition: "background 160ms ease, color 160ms ease, border-color 160ms ease",
             }}
           >
@@ -2141,6 +2143,7 @@ function MainInner() {
           background: ${C.gold};
           color: ${C.night};
           border-color: ${C.gold} !important;
+          z-index: 1;
         }
 
         .m-nav-cta:hover { background: ${C.oldWhite}; border-color: ${C.oldWhite}; }
