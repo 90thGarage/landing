@@ -42,7 +42,7 @@ html, body {
 ::-webkit-scrollbar { width: 0; height: 0; }
 
 @media (min-width: 761px) {
-  body, body * { cursor: none !important; }
+  .cursor-pixel, .cursor-pixel * { cursor: none !important; }
 }
 
 #pixel-cursor {

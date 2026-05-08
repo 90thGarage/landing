@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sidebar } from "../components/Sidebar";
 import { Hero } from "../components/Hero";
 import { ManifestoStrip } from "../components/ManifestoStrip";
@@ -26,6 +26,11 @@ function LegacyInner() {
   const [active, setActive] = useState("/");
   const beep = useBeeper(soundOn);
   const { lang, setLang } = useLang();
+
+  useEffect(() => {
+    document.body.classList.add("cursor-pixel");
+    return () => document.body.classList.remove("cursor-pixel");
+  }, []);
 
   const handleNav = (route: string) => {
     setActive(route);

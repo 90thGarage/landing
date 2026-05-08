@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PixelCursor, PixelGridBg, RightRail } from "./Chrome";
+import { PixelGridBg, RightRail } from "./Chrome";
 import { Beep, useBeeper } from "./sound";
 import { BrutalButton } from "./BrutalButton";
 import { LangProvider, useT, useLang, type Lang } from "./i18n";
@@ -1991,6 +1991,29 @@ function FinalCTA({ beep }: { beep: Beep }) {
 
       <div
         style={{
+          marginTop: 16,
+          fontFamily: "var(--font-mono)",
+          fontSize: 13,
+          color: C.night64,
+        }}
+      >
+        <S value={t.main.finalCTA.contactLabel} />:{" "}
+        <a
+          href={mailtoHref("hello@90th.tech", t.main.finalCTA.mailSubject)}
+          onMouseEnter={() => beep("hover")}
+          onClick={() => beep("click")}
+          style={{
+            color: "inherit",
+            textDecoration: "underline",
+            textUnderlineOffset: 4,
+          }}
+        >
+          hello@90th.tech
+        </a>
+      </div>
+
+      <div
+        style={{
           marginTop: 36,
           display: "flex",
           gap: 32,
@@ -2068,7 +2091,6 @@ function MainInner() {
 
   return (
     <>
-      <PixelCursor />
       <PixelGridBg />
       <RightRail />
 
