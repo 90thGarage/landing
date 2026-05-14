@@ -97,6 +97,9 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
+  verification: {
+    google: "l1W-e7CK_DpTKVCOYQ9HQvugjTeL2W66R0qr_nhn7v0",
+  },
   formatDetection: {
     email: false,
     address: false,
