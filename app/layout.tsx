@@ -70,21 +70,12 @@ export const metadata: Metadata = {
     title: "90th — Webs y productos digitales que funcionan de verdad",
     description:
       "Una web de primera. En 14 días. Sin vueltas. Diseño + código que convierte. Tucumán, Argentina.",
-    images: [
-      {
-        url: "/og.png",
-        width: 1200,
-        height: 630,
-        alt: "90th — fast. and done properly.",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "90th — Webs y productos digitales que funcionan de verdad",
     description:
       "Una web de primera. En 14 días. Sin vueltas. Diseño + código que convierte.",
-    images: ["/og.png"],
   },
   robots: {
     index: true,
