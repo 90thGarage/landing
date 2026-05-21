@@ -8,8 +8,7 @@ import { S } from "./Scramble";
 type WorkItemKey =
   | "infomanager"
   | "romar"
-  | "ghamilton"
-  | "terraflos";
+  | "ghamilton";
 
 type WorkItemMeta = {
   key: WorkItemKey;
@@ -25,10 +24,9 @@ type WorkItemMeta = {
 };
 
 const WORK_ITEMS: WorkItemMeta[] = [
-  { key: "terraflos",   idx: "01", client: "TERRAFLOS",      year: "2024", span: 2, fill: "#0e0e0c", fg: "#E9E6D4", accent: "#FFFB26", image: "/projects/terraflos.jpg",      href: "https://www.terraflos.com/" },
-  { key: "infomanager", idx: "02", client: "INFOMANAGER",    year: "2025", span: 2, fill: "#1F1F1B", fg: "#E9E6D4", accent: "#7DC3FF", image: "/projects/infomanager.jpg",    href: "https://www.infomanager.com.ar/" },
-  { key: "romar",       idx: "03", client: "GRUPO·ROMAR",    year: "2025", span: 1, fill: "#FFFB26", fg: "#1F1F1B", accent: "#1F1F1B", image: "/projects/romar.jpg",          href: "https://gruporomar.com.ar/" },
-  { key: "ghamilton",   idx: "04", client: "GARCÍA·HAMILTON", year: "2024", span: 1, fill: "#E9E6D4", fg: "#1F1F1B", accent: "#FF5837", image: "/projects/garcia-hamilton.jpg", href: "https://www.ghamilton.com.ar/" },
+  { key: "infomanager", idx: "01", client: "INFOMANAGER",    year: "2025", span: 2, fill: "#1F1F1B", fg: "#E9E6D4", accent: "#7DC3FF", image: "/projects/infomanager.jpg",    href: "https://www.infomanager.com.ar/" },
+  { key: "romar",       idx: "02", client: "GRUPO·ROMAR",    year: "2025", span: 1, fill: "#FFFB26", fg: "#1F1F1B", accent: "#1F1F1B", image: "/projects/romar.jpg",          href: "https://gruporomar.com.ar/" },
+  { key: "ghamilton",   idx: "03", client: "GARCÍA·HAMILTON", year: "2024", span: 1, fill: "#E9E6D4", fg: "#1F1F1B", accent: "#FF5837", image: "/projects/garcia-hamilton.jpg", href: "https://www.ghamilton.com.ar/" },
 ];
 
 function WorkCard({

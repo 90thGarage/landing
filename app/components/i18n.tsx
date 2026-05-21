@@ -83,7 +83,6 @@ const dict = {
         infomanager: { title: "Infomanager.", kind: "SaaS / Tech" },
         romar: { title: "Grupo Romar.", kind: "Holding / B2B" },
         ghamilton: { title: "García Hamilton.", kind: "Real estate" },
-        terraflos: { title: "Terraflos.", kind: "B2B / Industrial" },
       },
     },
     trusted: {
@@ -346,7 +345,6 @@ const dict = {
         nextAria: "Next",
         live: "LIVE",
         items: {
-          terraflos: { rubro: "B2B · Industrial", proyecto: "Terraflos" },
           infomanager: { rubro: "SaaS · Tech", proyecto: "Infomanager" },
           romar: { rubro: "Holding · B2B", proyecto: "Grupo Romar" },
           ghamilton: { rubro: "Real estate", proyecto: "García Hamilton" },
@@ -455,7 +453,6 @@ const dict = {
         infomanager: { title: "Infomanager.", kind: "SaaS / Tech" },
         romar: { title: "Grupo Romar.", kind: "Holding / B2B" },
         ghamilton: { title: "García Hamilton.", kind: "Inmobiliaria" },
-        terraflos: { title: "Terraflos.", kind: "B2B / Industrial" },
       },
     },
     trusted: {
@@ -718,7 +715,6 @@ const dict = {
         nextAria: "Siguiente",
         live: "LIVE",
         items: {
-          terraflos: { rubro: "B2B · Industrial", proyecto: "Terraflos" },
           infomanager: { rubro: "SaaS · Tech", proyecto: "Infomanager" },
           romar: { rubro: "Holding · B2B", proyecto: "Grupo Romar" },
           ghamilton: { rubro: "Inmobiliaria", proyecto: "García Hamilton" },

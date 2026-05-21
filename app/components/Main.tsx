@@ -1500,18 +1500,13 @@ function Differentiators() {
 /* ──────────────────────────────────────────────────────────────────
    08 — CASE STUDIES
    ────────────────────────────────────────────────────────────────── */
-type CaseKey = "terraflos" | "infomanager" | "romar" | "ghamilton";
+type CaseKey = "infomanager" | "romar" | "ghamilton";
 type Case = {
   key: CaseKey;
   image: string;
   href: string;
 };
 const CASES: Case[] = [
-  {
-    key: "terraflos",
-    image: "/projects/terraflos.jpg",
-    href: "https://www.terraflos.com/",
-  },
   {
     key: "infomanager",
     image: "/projects/infomanager.jpg",
