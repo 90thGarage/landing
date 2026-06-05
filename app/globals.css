@@ -1,13 +1,31 @@
 @import "tailwindcss";
 
+/* ── BRAND PALETTE — Tailwind v4 theme tokens ────────────────────────
+   Registered via @theme so they emit --color-* custom properties AND
+   generate utilities (bg-candy-apple, text-steel, border-old-white…).
+   Single source of truth for the Figma "hi fi v2" palette. */
+@theme {
+  --color-synthetic-night: #1F1F1B;
+  --color-old-white:       #DFDCCB;  /* softened from #E9E6D4 (a touch less strong) */
+  --color-pure-white:      #FFFFFF;
+  --color-vintage-gold:    #FFFB26;
+  --color-candy-apple:     #FF5837;
+  --color-sora-blue:       #7DC3FF;
+  --color-steel:           #807E74;  /* rail borders / hairlines */
+  --color-tag-bg:          #302F2A;  /* tooltip & tag chips      */
+}
+
 :root {
-  /* ── BRAND PALETTE ─────────────────────────────────── */
-  --synthetic-night: #1F1F1B;
-  --old-white:       #E9E6D4;
-  --pure-white:      #FFFFFF;
-  --vintage-gold:    #FFFB26;
-  --candy-apple:     #FF5837;
-  --sora-blue:       #7DC3FF;
+  /* Short aliases — existing inline styles consume var(--candy-apple) etc.
+     They point at the @theme tokens, so there is one source of truth. */
+  --synthetic-night: var(--color-synthetic-night);
+  --old-white:       var(--color-old-white);
+  --pure-white:      var(--color-pure-white);
+  --vintage-gold:    var(--color-vintage-gold);
+  --candy-apple:     var(--color-candy-apple);
+  --sora-blue:       var(--color-sora-blue);
+  --steel:           var(--color-steel);
+  --tag-bg:          var(--color-tag-bg);
 
   --night-64:    rgba(31,31,27,0.64);
   --night-32:    rgba(31,31,27,0.32);
@@ -100,6 +118,7 @@ html, body {
   mix-blend-mode: screen;
 }
 
+
 @keyframes marquee {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
@@ -139,23 +158,18 @@ html, body {
   opacity: 0;
   transition: opacity 120ms steps(2);
 }
-.brutal-btn:hover .brutal-btn-label::before { opacity: 1; }
-
-/* Arrow stutter — tape-transport tick */
-.brutal-btn:hover .brutal-btn-arrow {
-  animation: brutal-tick 360ms steps(2) infinite;
+/* Hover → vintage-gold (Figma v2): the whole button turns gold with dark
+   text + dark icon. No scanlines, no icon movement. !important to win over
+   inline styles. */
+.brutal-btn:hover {
+  background: var(--vintage-gold) !important;
+  border-color: var(--vintage-gold) !important;
 }
-@keyframes brutal-tick {
-  0%, 100% { transform: translateX(0); }
-  50%      { transform: translateX(2px); }
+.brutal-btn:hover .brutal-btn-label {
+  color: var(--vintage-gold) !important;
 }
-
-/* Icon tab inverts to night-on-cream — !important to win over inline styles */
+/* icon tab background turns gold; the glyph stays dark */
 .brutal-btn:hover .brutal-btn-tab {
-  background: #1F1F1B !important;
-  color: #E9E6D4 !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .brutal-btn:hover .brutal-btn-arrow { animation: none; }
+  background: var(--vintage-gold) !important;
+  color: var(--synthetic-night) !important;
 }

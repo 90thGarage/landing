@@ -48,10 +48,6 @@ export const metadata: Metadata = {
   category: "technology",
   alternates: {
     canonical: "/",
-    languages: {
-      "es-AR": "/",
-      "en-US": "/v2",
-    },
   },
   icons: {
     icon: [

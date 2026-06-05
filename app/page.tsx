@@ -7,10 +7,6 @@ export const metadata: Metadata = {
     "Estás a 14 días de tener la web que tu empresa merece. Diseño + código + estrategia, en un sprint cerrado. Tucumán, Argentina.",
   alternates: {
     canonical: "/",
-    languages: {
-      "es-AR": "/",
-      "en-US": "/v2",
-    },
   },
   openGraph: {
     type: "website",

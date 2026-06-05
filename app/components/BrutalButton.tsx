@@ -11,7 +11,7 @@ const SIZES: Record<
   Size,
   { framePad: number; labelPadY: number; labelPadX: number; fontSize: number }
 > = {
-  sm: { framePad: 4, labelPadY: 6, labelPadX: 12, fontSize: 11 },
+  sm: { framePad: 2, labelPadY: 6, labelPadX: 12, fontSize: 11 },
   md: { framePad: 5, labelPadY: 10, labelPadX: 20, fontSize: 13 },
   lg: { framePad: 6, labelPadY: 14, labelPadX: 26, fontSize: 14 },
 };
@@ -125,7 +125,6 @@ export function BrutalButton({
           style={{
             background: OLD,
             color: NIGHT,
-            border: `1px solid ${NIGHT}`,
             width: tabSide,
             height: tabSide,
             flex: "none",

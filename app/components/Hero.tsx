@@ -1,119 +1,61 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Beep } from "./sound";
 import { useT } from "./i18n";
 import { S } from "./Scramble";
 import { BrutalButton } from "./BrutalButton";
 
-const SCRAMBLE_CHARS =
-  "!<>-_\\/[]{}—=+*^?#________ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const RULE = "#807E74";
+const NIGHT = "#1F1F1B";
+const OLD = "#E9E6D4";
 
-function useScramble(targets: string[], dwell = 2400, scrambleMs = 700) {
-  const [text, setText] = useState(targets[0] || "");
-  const textRef = useRef(text);
-  const firstRunRef = useRef(true);
+const META_STYLE = {
+  fontFamily: "var(--font-mono)",
+  fontWeight: 600,
+  fontSize: 11,
+  letterSpacing: "-0.02em",
+  color: "rgba(233,230,212,0.6)",
+} as const;
 
-  useEffect(() => {
-    textRef.current = text;
-  }, [text]);
-
-  useEffect(() => {
-    let raf = 0;
-    let timeout: ReturnType<typeof setTimeout> | null = null;
-    let alive = true;
-    let idx = 0;
-
-    const next = (current: string, target: string) => {
-      const start = performance.now();
-      const maxLen = Math.max(current.length, target.length);
-      const queue: { from: string; to: string; startAt: number; endAt: number; char: string }[] =
-        [];
-      for (let i = 0; i < maxLen; i++) {
-        const from = current[i] || " ";
-        const to = target[i] || " ";
-        const startAt = Math.floor(Math.random() * (scrambleMs * 0.4));
-        const endAt =
-          startAt + Math.floor(scrambleMs * 0.3 + Math.random() * scrambleMs * 0.5);
-        queue.push({ from, to, startAt, endAt, char: "" });
-      }
-      const tick = (now: number) => {
-        if (!alive) return;
-        const elapsed = now - start;
-        let out = "";
-        let done = 0;
-        for (let i = 0; i < queue.length; i++) {
-          const q = queue[i];
-          if (elapsed >= q.endAt) {
-            done++;
-            out += q.to;
-          } else if (elapsed >= q.startAt) {
-            if (!q.char || Math.random() < 0.3) {
-              q.char =
-                SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
-            }
-            out += q.char;
-          } else {
-            out += q.from;
-          }
-        }
-        setText(out);
-        if (done === queue.length) {
-          timeout = setTimeout(() => {
-            if (!alive) return;
-            const ni = (idx + 1) % targets.length;
-            const cur = targets[idx];
-            idx = ni;
-            next(cur, targets[ni]);
-          }, dwell);
-        } else {
-          raf = requestAnimationFrame(tick);
-        }
-      };
-      raf = requestAnimationFrame(tick);
-    };
-
-    if (firstRunRef.current) {
-      firstRunRef.current = false;
-      setText(targets[0] || "");
-      timeout = setTimeout(() => {
-        next(targets[0], targets[1 % targets.length]);
-      }, dwell);
-    } else {
-      // Language toggled — scramble from the current frame to the new
-      // targets[0] immediately, then resume the regular cycle.
-      next(textRef.current, targets[0] || "");
-    }
-
-    return () => {
-      alive = false;
-      cancelAnimationFrame(raf);
-      if (timeout) clearTimeout(timeout);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targets.join("|")]);
-
-  return text;
+function CalendarIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 12 12"
+      shapeRendering="crispEdges"
+      fill="currentColor"
+      style={{ display: "block" }}
+    >
+      <rect x="1" y="2" width="10" height="1" />
+      <rect x="1" y="10" width="10" height="1" />
+      <rect x="1" y="3" width="1" height="7" />
+      <rect x="10" y="3" width="1" height="7" />
+      <rect x="1" y="5" width="10" height="1" />
+      <rect x="3" y="1" width="1" height="2" />
+      <rect x="8" y="1" width="1" height="2" />
+    </svg>
+  );
 }
 
-function Cursor() {
-  const [on, setOn] = useState(true);
-  useEffect(() => {
-    const id = setInterval(() => setOn((v) => !v), 480);
-    return () => clearInterval(id);
-  }, []);
+function ArrowRightIcon({ size = 14 }: { size?: number }) {
   return (
-    <span
-      style={{
-        display: "inline-block",
-        width: "0.55em",
-        height: "0.85em",
-        marginLeft: "0.08em",
-        verticalAlign: "baseline",
-        background: on ? "#FFFB26" : "transparent",
-        transform: "translateY(0.05em)",
-      }}
-    />
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 12 12"
+      shapeRendering="crispEdges"
+      fill="currentColor"
+      style={{ display: "block" }}
+    >
+      <rect x="2" y="5" width="8" height="2" />
+      <rect x="7" y="3" width="1" height="1" />
+      <rect x="8" y="4" width="1" height="1" />
+      <rect x="9" y="5" width="1" height="2" />
+      <rect x="8" y="7" width="1" height="1" />
+      <rect x="7" y="8" width="1" height="1" />
+    </svg>
   );
 }
 
@@ -121,11 +63,11 @@ function Astronaut() {
   const [pos, setPos] = useState({ x: 0, y: 0 });
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
-      const cx = window.innerWidth * 0.7;
-      const cy = window.innerHeight * 0.4;
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
       setPos({
-        x: Math.max(-12, Math.min(12, (e.clientX - cx) / 40)),
-        y: Math.max(-12, Math.min(12, (e.clientY - cy) / 40)),
+        x: Math.max(-10, Math.min(10, (e.clientX - cx) / 60)),
+        y: Math.max(-10, Math.min(10, (e.clientY - cy) / 60)),
       });
     };
     window.addEventListener("mousemove", onMove);
@@ -184,11 +126,10 @@ function Astronaut() {
     <div
       style={{
         position: "relative",
-        width: 360,
-        height: 360,
-        maxWidth: "100%",
+        width: 240,
+        height: 240,
         transform: `translate(${pos.x}px, ${pos.y}px)`,
-        transition: "transform 200ms cubic-bezier(0.2,0,0,1)",
+        transition: "transform 220ms cubic-bezier(0.2,0,0,1)",
       }}
     >
       <svg
@@ -200,236 +141,242 @@ function Astronaut() {
       >
         {rects}
       </svg>
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage:
-            "radial-gradient(rgba(31,31,27,0.4) 1px, transparent 1px)",
-          backgroundSize: "4px 4px",
-          mixBlendMode: "multiply",
-          pointerEvents: "none",
-        }}
-      />
     </div>
   );
 }
 
 export function Hero({ beep }: { beep: Beep }) {
   const t = useT();
-  const text = useScramble([...t.hero.scramble], 2600, 800);
 
   return (
     <section
+      className="hero-section"
       style={{
         position: "relative",
-        minHeight: "100vh",
-        padding: "64px 56px 80px",
-        background: "#1F1F1B",
-        color: "#E9E6D4",
-        borderBottom: "1px solid rgba(233,230,212,0.08)",
+        minHeight: 680,
+        background: NIGHT,
+        color: OLD,
+        display: "flex",
+        flexDirection: "column",
         overflow: "hidden",
       }}
-      className="hero-section"
     >
+      {/* Top header — 5 columns w/ bottom rule */}
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 16,
-          flexWrap: "wrap",
-          fontFamily: "var(--font-mono)",
-          fontSize: 11,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          color: "rgba(233,230,212,0.5)",
-          marginBottom: 80,
-        }}
-      >
-        <span><S value={t.hero.indexLabel} /></span>
-        <span><S value={t.hero.recorded} /></span>
-        <span><S value={t.hero.location} /></span>
-      </div>
-
-      <div
+        className="hero-header"
         style={{
           display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) 380px",
-          gap: 64,
+          gridTemplateColumns: "repeat(5, 1fr)",
           alignItems: "center",
-          maxWidth: 1640,
-          margin: "0 auto",
+          gap: 24,
+          padding: "8px 64px",
+          borderBottom: `1px solid ${RULE}`,
+          minHeight: 32,
+          ...META_STYLE,
         }}
-        className="hero-grid"
       >
-        <div>
-          <div
+        <span><S value={t.hero.breadcrumb} /></span>
+        <span style={{ opacity: 0.88 }}><S value={t.hero.command} /></span>
+        <span style={{ opacity: 0.48, textAlign: "center" }}>
+          <S value={t.hero.assumption} />
+        </span>
+        <span style={{ opacity: 0.48, textAlign: "center" }}>
+          <S value={t.hero.location} />
+        </span>
+        <span
+          style={{
+            opacity: 0.48,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: 8,
+          }}
+        >
+          <span
+            aria-hidden
             style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 12,
-              letterSpacing: "0.16em",
-              textTransform: "uppercase",
-              color: "#FFFB26",
-              marginBottom: 24,
+              width: 8,
+              height: 8,
+              background: "#FF5837",
+              borderRadius: 0,
+              display: "inline-block",
             }}
-          >
-            <S value={t.hero.prompt} />
-            <span style={{ color: "rgba(233,230,212,0.6)" }}>
-              <S value={t.hero.promptValue} />
-            </span>
-          </div>
+          />
+          <S value={t.hero.sessionRecorded} />
+        </span>
+      </div>
 
-          <h1
-            style={{
-              fontFamily: "var(--font-display)",
-              fontWeight: 700,
-              fontSize: "clamp(64px, 9vw, 152px)",
-              lineHeight: 0.86,
-              letterSpacing: "-0.05em",
-              margin: 0,
-              textTransform: "uppercase",
-            }}
-          >
-            <span style={{ display: "inline-flex", alignItems: "baseline" }}>
-              <S value={t.hero.weBuild} />
-              <Cursor />
-            </span>
-            <span
-              className="hero-scramble"
-              style={{
-                display: "block",
-                minHeight: "1em",
-                color: "#E9E6D4",
-                fontFamily: "var(--font-mono)",
-                fontSize: "clamp(18px, 2.2vw, 34px)",
-                lineHeight: 1.3,
-                letterSpacing: "0.02em",
-                fontWeight: 500,
-                marginTop: 32,
-                textTransform: "none",
-                maxWidth: "100%",
-              }}
-            >
-              <span
-                className="hero-scramble-pill"
-                style={{
-                  background: "#FFFB26",
-                  color: "#1F1F1B",
-                  padding: "4px 10px",
-                  whiteSpace: "pre",
-                  display: "inline-block",
-                  maxWidth: "100%",
-                }}
-              >
-                {text}
-              </span>
-            </span>
-          </h1>
+      {/* Main visual area */}
+      <div
+        className="hero-visual"
+        style={{
+          flex: 1,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "32px 64px",
+          minHeight: 240,
+        }}
+      >
+        <Astronaut />
+      </div>
 
-          <div
-            style={{
-              marginTop: 64,
-              display: "flex",
-              gap: 48,
-              alignItems: "baseline",
-              fontFamily: "var(--font-mono)",
-              fontSize: 13,
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-              color: "rgba(233,230,212,0.7)",
-              flexWrap: "wrap",
-            }}
-          >
-            <div>
-              <span style={{ color: "rgba(233,230,212,0.4)", marginRight: 8 }}>/01</span>
-              <S value={t.hero.cat1} />
-            </div>
-            <div>
-              <span style={{ color: "rgba(233,230,212,0.4)", marginRight: 8 }}>/02</span>
-              <S value={t.hero.cat2} />
-            </div>
-            <div>
-              <span style={{ color: "rgba(233,230,212,0.4)", marginRight: 8 }}>/03</span>
-              <S value={t.hero.cat3} />
-            </div>
-            <div style={{ color: "#FFFB26" }}><S value={t.hero.tagline} /></div>
-          </div>
-
-          <div
-            className="hero-cta-row"
-            style={{
-              marginTop: 56,
-              display: "flex",
-              gap: 12,
-              alignItems: "center",
-              flexWrap: "wrap",
-            }}
-          >
-            <BrutalButton
-              href="mailto:hello@90th.tech"
-              size="md"
-              onClick={() => beep("click")}
-              onMouseEnter={() => beep("hover")}
-            >
-              <S value={t.hero.cta1} />
-            </BrutalButton>
-            <BrutalButton
-              href="#work"
-              size="md"
-              onClick={() => beep("click")}
-              onMouseEnter={() => beep("hover")}
-            >
-              <S value={t.hero.cta2} />
-            </BrutalButton>
-          </div>
+      {/* Mid nav bar — 3 columns w/ top + bottom rule, center yellow tagline */}
+      <div
+        className="hero-navbar"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr auto 1fr",
+          alignItems: "stretch",
+          borderTop: `1px solid ${RULE}`,
+          borderBottom: `1px solid ${RULE}`,
+          minHeight: 44,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 24,
+            padding: "0 64px",
+            fontFamily: "var(--font-mono)",
+            fontWeight: 500,
+            fontSize: 12,
+            color: OLD,
+          }}
+        >
+          <span><S value={t.hero.nav14days} /></span>
+          <span><S value={t.hero.navCustomStack} /></span>
         </div>
-
-        <div style={{ display: "flex", justifyContent: "center" }}>
-          <Astronaut />
+        <div
+          style={{
+            background: "#FFFB26",
+            color: NIGHT,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "0 32px",
+            fontFamily: "var(--font-mono)",
+            fontWeight: 600,
+            fontSize: 16,
+            letterSpacing: "-0.02em",
+          }}
+        >
+          <S value={t.hero.navTagline} />
+        </div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            padding: "0 64px",
+            fontFamily: "var(--font-mono)",
+            fontWeight: 500,
+            fontSize: 12,
+            color: OLD,
+          }}
+        >
+          <S value={t.hero.navDesign} />
         </div>
       </div>
 
+      {/* Footer hero row — tags + retro buttons */}
       <div
+        className="hero-footer"
         style={{
-          position: "absolute",
-          bottom: 24,
-          left: 56,
-          right: 56,
           display: "flex",
+          alignItems: "center",
           justifyContent: "space-between",
-          gap: 16,
+          gap: 24,
+          padding: "16px 64px 24px",
           flexWrap: "wrap",
-          fontFamily: "var(--font-mono)",
-          fontSize: 10,
-          letterSpacing: "0.14em",
-          textTransform: "uppercase",
-          color: "rgba(233,230,212,0.35)",
         }}
       >
-        <span><S value={t.hero.scroll} /></span>
-        <span><S value={t.hero.version} /></span>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            fontFamily: "var(--font-mono)",
+            fontWeight: 500,
+            fontSize: 11,
+            color: "rgba(233,230,212,0.48)",
+          }}
+        >
+          <span
+            style={{
+              background: "rgba(31,31,27,0.64)",
+              padding: "6px 12px",
+            }}
+          >
+            <S value={t.hero.scrollDown} />
+          </span>
+          <span
+            style={{
+              background: "rgba(31,31,27,0.64)",
+              padding: "6px 12px",
+            }}
+          >
+            /
+          </span>
+          <span
+            style={{
+              background: "rgba(31,31,27,0.64)",
+              padding: "6px 12px",
+            }}
+          >
+            <S value={t.hero.pressSpace} />
+          </span>
+        </div>
+
+        <div
+          className="hero-cta-row"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            flexWrap: "wrap",
+          }}
+        >
+          <BrutalButton
+            href="mailto:hello@90th.tech"
+            size="sm"
+            icon={<CalendarIcon />}
+            onClick={() => beep("click")}
+            onMouseEnter={() => beep("hover")}
+          >
+            <S value={t.hero.cta1} />
+          </BrutalButton>
+          <BrutalButton
+            href="#work"
+            size="sm"
+            icon={<ArrowRightIcon />}
+            onClick={() => beep("click")}
+            onMouseEnter={() => beep("hover")}
+          >
+            <S value={t.hero.cta2} />
+          </BrutalButton>
+        </div>
       </div>
 
       <style>{`
         @media (max-width: 980px) {
-          .hero-grid { grid-template-columns: 1fr !important; }
-        }
-        @media (max-width: 760px) {
-          .hero-section { padding: 32px 24px 80px !important; }
-          .hero-cta-row {
+          .hero-header {
+            grid-template-columns: 1fr 1fr !important;
+            padding: 12px 24px !important;
+          }
+          .hero-header > span:nth-child(n+3) { display: none !important; }
+          .hero-navbar {
+            grid-template-columns: 1fr !important;
+          }
+          .hero-navbar > div { padding: 12px 24px !important; }
+          .hero-navbar > div:first-child,
+          .hero-navbar > div:last-child { display: none !important; }
+          .hero-visual { padding: 24px !important; }
+          .hero-footer {
             flex-direction: column !important;
             align-items: flex-start !important;
-          }
-          .hero-cta-row > a {
-            width: auto;
-          }
-          .hero-scramble {
-            font-size: clamp(12px, 3.6vw, 16px) !important;
-            margin-top: 20px !important;
-          }
-          .hero-scramble-pill {
-            white-space: normal !important;
-            word-break: break-word;
+            padding: 16px 24px 24px !important;
           }
         }
       `}</style>

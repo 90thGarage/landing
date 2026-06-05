@@ -11,12 +11,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "monthly",
       priority: 1,
-      alternates: {
-        languages: {
-          "es-AR": `${SITE_URL}/`,
-          "en-US": `${SITE_URL}/v2`,
-        },
-      },
     },
   ];
 }
