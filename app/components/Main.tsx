@@ -16,6 +16,7 @@ import {
 import { Vector3 } from 'three';
 import { BootLoader } from './BootLoader';
 import { BrutalButton } from './BrutalButton';
+import { CookieBanner } from './CookieBanner';
 import { PixelGridBg } from './Chrome';
 import { LeftRail, RightRail } from './HeroChrome';
 import { LangProvider, useLang, useT } from './i18n';
@@ -6319,6 +6320,9 @@ export function Main() {
             MainInner's heavy effects (R3F canvas, video). */}
         <BootLoader />
         <MainInner />
+        {/* Cookie banner — appears after b90:boot-done. OUTSIDE MainInner:
+            #site-canvas is zoom-scaled and would hijack position:fixed. */}
+        <CookieBanner />
       </LangProvider>
     </ReactLenis>
   );

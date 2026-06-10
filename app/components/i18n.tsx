@@ -241,6 +241,23 @@ const dict = {
         onACall: "On a call",
         backToTop: "Back to top",
       },
+      cookies: {
+        label: "cookies",
+        title: "we use cookies on this site",
+        body1:
+          "Our cookies and those of our partners help improve your experience and analyze your use of the website. To learn all about cookies, check our ",
+        terms: "terms of use",
+        body2: ".",
+        manage: "Manage cookies",
+        necessary: "Allow necessary cookies",
+        all: "Allow all cookies",
+        prefNecessary: "Necessary",
+        prefAlwaysOn: "always on",
+        prefAnalytics: "Analytics",
+        prefMarketing: "Marketing",
+        back: "Back",
+        save: "Save preferences",
+      },
     },
     main: {
       nav: {
@@ -684,6 +701,23 @@ const dict = {
         aboutStudio: "sobre el estudio",
         onACall: "En llamada",
         backToTop: "Volver arriba",
+      },
+      cookies: {
+        label: "cookies",
+        title: "usamos cookies en este sitio",
+        body1:
+          "Nuestras cookies y las de nuestros partners ayudan a mejorar tu experiencia y analizar el uso del sitio. Para saber todo sobre las cookies, mirá nuestros ",
+        terms: "términos de uso",
+        body2: ".",
+        manage: "Administrar cookies",
+        necessary: "Permitir cookies necesarias",
+        all: "Permitir todas las cookies",
+        prefNecessary: "Necesarias",
+        prefAlwaysOn: "siempre activas",
+        prefAnalytics: "Analítica",
+        prefMarketing: "Marketing",
+        back: "Volver",
+        save: "Guardar preferencias",
       },
     },
     main: {
