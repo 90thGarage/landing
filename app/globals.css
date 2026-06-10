@@ -173,3 +173,107 @@ html, body {
   background: var(--vintage-gold) !important;
   color: var(--synthetic-night) !important;
 }
+
+/* ──────────────────────────────────────────────────────────────────
+   BOOT COVER — static, server-rendered (page.tsx). Covers the page from
+   the first paint so the client <BootLoader/> can mount its animated overlay
+   without a flash. Being plain SSR markup in a server component, it is immune
+   to hydration mismatches (the failure mode that used to leave the boot stuck
+   gray). The client overlay sits ON TOP and hides this cover during the CRT
+   reveal. The pure-CSS fail-safe below hides it even if JS never runs, so the
+   page can never be trapped behind it. */
+#boot-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000; /* below the React overlay (2147483000), above the site */
+  background: var(--synthetic-night, #1f1f1b);
+  pointer-events: none;
+  animation: bootCoverFailsafe 5s linear forwards;
+}
+/* JS detected (inline marker in page.tsx, set at parse time): the BootLoader
+   will hide the cover itself — the fail-safe only guards a hydration that
+   never finishes. 5s loses the race against slow hydration (dev recompiles,
+   cold mobile) and flashes the hero before the boot overlay mounts. */
+html.boot-js #boot-cover {
+  animation-duration: 30s;
+}
+@keyframes bootCoverFailsafe {
+  0%,
+  96% {
+    visibility: visible;
+  }
+  100% {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #boot-cover {
+    display: none;
+  }
+}
+
+/* ── Status-dot blink — hard on/off (no fade), like a REC indicator on an
+   old camcorder. Shared by the hero "session recorded" dot, the footer
+   slots dot, and any future status dot. */
+.blink-dot {
+  animation: blinkDot 1.4s steps(1, end) infinite;
+}
+@keyframes blinkDot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blink-dot,
+  .lf-slots-dot {
+    animation: none;
+  }
+}
+
+/* ── Scroll-reveal: CRT power-on. Applied by ScrollFX when a [data-reveal]
+   block enters the viewport. NO movement — the block flickers ON already in
+   place, RGB channels misconverged for a few hard frames, then settles.
+   steps(1, end) = each frame snaps (no tweening between them).
+   fill-mode backwards = the 0% frame (hidden) also covers the stagger delay. */
+.fx-power-on {
+  animation: fxPowerOn 0.45s steps(1, end) backwards;
+}
+@keyframes fxPowerOn {
+  0% {
+    opacity: 0;
+    filter: none;
+  }
+  18% {
+    opacity: 1;
+    filter: drop-shadow(-3px 0 var(--candy-apple))
+      drop-shadow(3px 0 var(--sora-blue)) brightness(1.6);
+  }
+  32% {
+    opacity: 0.25;
+    filter: none;
+  }
+  46% {
+    opacity: 1;
+    filter: drop-shadow(2px 0 var(--candy-apple))
+      drop-shadow(-2px 0 var(--sora-blue));
+  }
+  62% {
+    opacity: 1;
+    filter: brightness(1.25);
+  }
+  74%,
+  100% {
+    opacity: 1;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-power-on {
+    animation: none;
+  }
+}
+
