@@ -118,9 +118,18 @@ function PlusIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-function Dot({ size = 8, color = OLD }: { size?: number; color?: string }) {
+function Dot({
+  size = 8,
+  color = OLD,
+  blink = false,
+}: {
+  size?: number;
+  color?: string;
+  blink?: boolean;
+}) {
   return (
     <span
+      className={blink ? "blink-dot" : undefined}
       style={{
         width: size,
         height: size,
@@ -561,7 +570,7 @@ export function RightRail({
             padding: "12px 0 14px",
           }}
         >
-          <Dot size={8} color={GOLD} />
+          <Dot size={8} color={GOLD} blink />
           <VLabel down style={meta88}>{t.landing.rail.onACall}</VLabel>
         </div>
         {/* bottom grid */}

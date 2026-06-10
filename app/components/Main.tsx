@@ -5,14 +5,23 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import 'lenis/dist/lenis.css';
 import { ReactLenis, useLenis } from 'lenis/react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Vector3 } from 'three';
+import { BootLoader } from './BootLoader';
 import { BrutalButton } from './BrutalButton';
 import { PixelGridBg } from './Chrome';
 import { LeftRail, RightRail } from './HeroChrome';
 import { LangProvider, useLang, useT } from './i18n';
 import { mailtoHref } from './mailto';
 import { S } from './Scramble';
+import { ScrollFX } from './ScrollFX';
 import { Beep, useBeeper } from './sound';
 
 /* Calendar glyph — reconstructed 1:1 from Figma "calendar" rects (×3) */
@@ -202,6 +211,7 @@ function Hero({ beep }: { beep: Beep }) {
         {/* ── Header strip — studio metadata ── */}
         <div
           className='m-hero-meta'
+          data-reveal-hero
           style={{
             ...meta,
             display: 'flex',
@@ -220,7 +230,7 @@ function Hero({ beep }: { beep: Beep }) {
             <span style={{ color: C.white64 }}>
               <S value={t.hero.breadcrumb} />
             </span>
-            <span>
+            <span className='m-hero-meta-cmd'>
               <S value={t.hero.command} />
             </span>
           </span>
@@ -239,6 +249,7 @@ function Hero({ beep }: { beep: Beep }) {
             }}
           >
             <span
+              className='blink-dot'
               style={{
                 width: 6,
                 height: 6,
@@ -253,6 +264,7 @@ function Hero({ beep }: { beep: Beep }) {
         {/* ── Giant wordmark — WE [logo] BUILD ── */}
         <h1
           className='m-hero-wordmark'
+          data-reveal-hero
           style={{
             fontFamily: 'var(--font-display)',
             fontWeight: 700,
@@ -286,6 +298,7 @@ function Hero({ beep }: { beep: Beep }) {
         {/* ── Mid bar — claims ── */}
         <div
           className='m-hero-midbar'
+          data-reveal-hero
           style={{
             ...meta,
             fontSize: 10,
@@ -314,6 +327,26 @@ function Hero({ beep }: { beep: Beep }) {
           <span style={{ whiteSpace: 'nowrap' }}>
             <S value={t.hero.navDesign} />
           </span>
+        </div>
+
+        {/* ── Mobile-only tagline box — Figma mobile "Navigation Container"
+            (343x38, bordered, Geist Mono 14). Hidden on desktop via the
+            MainInner stylesheet; replaces the midbar below 760px. */}
+        <div
+          className='m-hero-tagline-m'
+          data-reveal-hero
+          style={{
+            display: 'none',
+            border: rule,
+            padding: '12px 16px',
+            fontFamily: 'var(--font-mono)',
+            fontWeight: 500,
+            fontSize: 14,
+            textTransform: 'uppercase',
+            color: C.oldWhite,
+          }}
+        >
+          <S value={t.hero.navTagline} />
         </div>
       </div>
       {/* /.m-hero-inner — solo el texto; el video va aparte, debajo
@@ -381,6 +414,7 @@ function Hero({ beep }: { beep: Beep }) {
       >
         <div
           className='m-hero-foot'
+          data-reveal-hero
           style={{
             pointerEvents: 'auto',
             display: 'flex',
@@ -391,6 +425,7 @@ function Hero({ beep }: { beep: Beep }) {
           }}
         >
           <div
+            className='m-hero-foot-info'
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -407,8 +442,11 @@ function Hero({ beep }: { beep: Beep }) {
             <span>
               <S value={t.hero.scrollDown} />
             </span>
-            <span style={{ color: C.white20 }}>/</span>
+            <span className='m-hero-foot-sep' style={{ color: C.white20 }}>
+              /
+            </span>
             <span
+              className='m-hero-foot-space'
               style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
             >
               <S value={t.hero.pressSpace} />
@@ -441,7 +479,150 @@ function Hero({ beep }: { beep: Beep }) {
           </div>
         </div>
       </div>
+
+      <MobileNavBar beep={beep} />
     </section>
+  );
+}
+
+/* ── Mobile Nav Bar — Figma mobile "Nav Bar" (375x78, hero bottom):
+   [Menu ☰][logo] ............ [start a project]. Hidden on desktop (the
+   side rails cover nav there); shown ≤760px via the MainInner stylesheet.
+   Menu toggles a dropdown with the same section anchors as the left rail. */
+function MobileNavBar({ beep }: { beep: Beep }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const box: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 8,
+    height: 38,
+    padding: '0 16px',
+    border: '1px solid var(--steel)',
+    background: 'rgba(31,31,27,0.64)',
+    color: C.oldWhite,
+    fontFamily: 'var(--font-mono)',
+    fontWeight: 500,
+    fontSize: 12,
+    textDecoration: 'none',
+    cursor: 'pointer',
+  };
+  const links = [
+    { href: '#services', label: t.landing.rail.whatWeDo },
+    { href: '#trabajo', label: t.landing.rail.ourWork },
+    { href: '#trusted-by', label: t.landing.rail.partnerships },
+    { href: '#process', label: t.landing.rail.howWeWork },
+  ];
+  return (
+    <nav
+      className='m-nav-m'
+      aria-label='90th'
+      style={{
+        display: 'none',
+        position: 'relative',
+        zIndex: 4,
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        padding: '20px 0',
+        marginTop: 'auto',
+      }}
+    >
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 0 }}>
+        <button
+          type='button'
+          aria-expanded={open}
+          onClick={() => {
+            beep('click');
+            setOpen((v) => !v);
+          }}
+          style={box}
+        >
+          {/* hamburger — 3 pixel bars (Figma "menu" 18x18) */}
+          <svg
+            width={16}
+            height={16}
+            viewBox='0 0 16 16'
+            shapeRendering='crispEdges'
+            fill='currentColor'
+            style={{ display: 'block' }}
+          >
+            <rect x='1' y='4' width='14' height='2' />
+            <rect x='1' y='7' width='14' height='2' />
+            <rect x='1' y='10' width='14' height='2' />
+          </svg>
+          Menu
+        </button>
+        <a
+          href='#top'
+          onClick={() => beep('click')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            height: 38,
+            padding: '0 12px',
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src='/logos/logo-white.svg'
+            alt='90th'
+            style={{ width: 87, height: 'auto', display: 'block' }}
+          />
+        </a>
+      </div>
+      <a
+        href='#contacto'
+        onClick={() => beep('click')}
+        style={{
+          ...box,
+          fontSize: 10,
+          fontWeight: 600,
+        }}
+      >
+        {t.landing.rail.startProject}
+      </a>
+
+      {/* dropdown — section anchors, mirrors the desktop left rail */}
+      {open && (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '100%',
+            left: 0,
+            right: 0,
+            marginBottom: 4,
+            border: '1px solid var(--steel)',
+            background: 'rgba(31,31,27,0.94)',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          {links.map((l, i) => (
+            <a
+              key={l.href}
+              href={l.href}
+              onClick={() => {
+                beep('click');
+                setOpen(false);
+              }}
+              style={{
+                padding: '12px 16px',
+                borderTop: i > 0 ? '1px solid var(--steel)' : 'none',
+                color: C.oldWhite,
+                fontFamily: 'var(--font-mono)',
+                fontWeight: 500,
+                fontSize: 12,
+                textTransform: 'uppercase',
+                textDecoration: 'none',
+              }}
+            >
+              {l.label}
+            </a>
+          ))}
+        </div>
+      )}
+    </nav>
   );
 }
 
@@ -512,7 +693,8 @@ function Services() {
     if (!section) return;
     const rect = section.getBoundingClientRect();
     const zoom = rect.width / 1200 || 1;
-    const mobile = window.innerWidth < 980;
+    // below 760 the comp re-flows natively (no zoom) → pin transforms off
+    const mobile = window.innerWidth < 760;
 
     // constants (comp px)
     const HEADER_Y = 24; // header band Y in the section
@@ -636,6 +818,7 @@ function Services() {
       {/* ── Header band — eyebrow + "THREE TRACKS, ONE TEAM." (sticky top) ── */}
       <div
         ref={headerRef}
+        className='m-svc-header'
         style={{
           position: 'absolute',
           left: 64,
@@ -649,6 +832,7 @@ function Services() {
         }}
       >
         <div
+          className='m-svc-header-divider'
           style={{
             position: 'absolute',
             left: 365,
@@ -664,6 +848,7 @@ function Services() {
         {[0, 195].map((top) => (
           <span
             key={top}
+            className='m-svc-header-mark'
             aria-hidden
             style={{
               position: 'absolute',
@@ -677,6 +862,7 @@ function Services() {
           />
         ))}
         <div
+          className='m-svc-eyebrow'
           style={{
             position: 'absolute',
             left: 413,
@@ -692,6 +878,8 @@ function Services() {
           </span>
         </div>
         <h2
+          className='m-svc-h2'
+          data-reveal
           style={{
             position: 'absolute',
             left: 413,
@@ -711,6 +899,7 @@ function Services() {
 
       {/* ── Cards stack ── */}
       <div
+        className='m-svc-stack'
         style={{
           position: 'absolute',
           left: 64,
@@ -725,6 +914,7 @@ function Services() {
             ref={(el) => {
               cardRefs.current[i] = el;
             }}
+            className='m-svc-card'
             style={{
               position: 'relative',
               display: 'flex',
@@ -745,6 +935,7 @@ function Services() {
                 Grain overlay (same texture.webp as the hero / m-shell) sits on
                 top of the image for consistency across the landing. */}
             <div
+              className='m-svc-visual'
               style={{
                 position: 'relative',
                 width: 707,
@@ -760,6 +951,11 @@ function Services() {
                 src={s.visual.src}
                 alt=''
                 aria-hidden
+                className={
+                  'fullBleed' in s.visual && s.visual.fullBleed
+                    ? 'm-svc-img m-svc-img-bleed'
+                    : 'm-svc-img'
+                }
                 style={{
                   ...('fullBleed' in s.visual && s.visual.fullBleed
                     ? {
@@ -793,6 +989,7 @@ function Services() {
 
             {/* right content column */}
             <div
+              className='m-svc-content'
               style={{
                 position: 'relative',
                 width: 335,
@@ -830,6 +1027,7 @@ function Services() {
               )}
               {/* label tag */}
               <div
+                className='m-svc-tag'
                 style={{
                   position: 'absolute',
                   top: 24,
@@ -848,6 +1046,7 @@ function Services() {
               </div>
               {/* bottom-anchored content block */}
               <div
+                className='m-svc-block'
                 style={{
                   position: 'absolute',
                   left: 32,
@@ -938,6 +1137,7 @@ function Services() {
         aria-hidden
         src='/services/right-rail.svg'
         alt=''
+        className='m-svc-rail'
         style={{
           position: 'absolute',
           left: 1106,
@@ -958,6 +1158,7 @@ function Services() {
           card's bottom-left. z-index:7 keeps it above the stacking cards. */}
       <div
         ref={ctaRef}
+        className='m-svc-bookacall'
         style={{
           position: 'absolute',
           left: 80,
@@ -968,6 +1169,54 @@ function Services() {
       >
         {bookACall}
       </div>
+
+      <style>{`
+        /* ── Services MOBILE — Figma "Root Frame" (375x2833): heading band,
+           then the 3 cards stacked full-width (visual on top, copy below).
+           Stacking/pin transforms are disabled by the scroll handler. */
+        @media (max-width: 760px) {
+          .m-services {
+            width: auto !important;
+            height: auto !important;
+            padding: 64px 16px 48px !important;
+          }
+          .m-svc-header {
+            position: static !important;
+            width: auto !important;
+            height: auto !important;
+            padding: 24px 0 32px;
+            transform: none !important;
+          }
+          .m-svc-header-divider, .m-svc-header-mark { display: none !important; }
+          .m-svc-eyebrow { position: static !important; }
+          .m-svc-h2 {
+            position: static !important;
+            margin-top: 24px !important;
+            font-size: clamp(48px, 17vw, 76px) !important;
+            letter-spacing: -0.06em !important;
+            line-height: 0.8 !important;
+          }
+          .m-svc-stack { position: static !important; width: auto !important; }
+          .m-svc-card {
+            width: auto !important;
+            height: auto !important;
+            flex-direction: column !important;
+            transform: none !important;
+          }
+          .m-svc-visual { width: 100% !important; padding: 12px 0; }
+          .m-svc-img { width: min(265px, 80vw) !important; height: auto !important; }
+          .m-svc-img-bleed { width: 100% !important; height: 265px !important; }
+          .m-svc-content { width: auto !important; border-left: none !important; }
+          /* divider intersection markers — no divider on mobile */
+          .m-svc-content > span[aria-hidden] { display: none !important; }
+          .m-svc-tag { left: 16px !important; }
+          .m-svc-block {
+            position: static !important;
+            padding: 72px 16px 24px;
+          }
+          .m-svc-rail, .m-svc-bookacall { display: none !important; }
+        }
+      `}</style>
     </section>
   );
 }
@@ -2571,7 +2820,7 @@ function SelectedWork() {
         }}
       >
         {/* Left column: '22 + since 2022 */}
-        <div style={{ position: 'relative' }}>
+        <div className='m-sw-col-side' style={{ position: 'relative' }}>
           <div
             style={{
               ...display(192, C.oldWhite, 0.16),
@@ -2612,7 +2861,7 @@ function SelectedWork() {
           }}
         >
           {/* eyebrow */}
-          <div style={{ display: 'flex', gap: 12 }}>
+          <div data-reveal style={{ display: 'flex', gap: 12 }}>
             <span style={mono(10, C.oldWhite, 0.48)}>
               <S value={t.main.selectedWork.index} />
             </span>
@@ -2627,7 +2876,7 @@ function SelectedWork() {
           </div>
 
           {/* headline */}
-          <div style={{ textAlign: 'center' }}>
+          <div data-reveal style={{ textAlign: 'center' }}>
             <div
               style={{
                 ...display(48, '#ffffff'),
@@ -2650,8 +2899,11 @@ function SelectedWork() {
 
           {/* actions: hash-stripe + bug-pad + button + folder-pad + hash-stripe */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <HashStripe width={56} height={40} />
+            <span className='m-sw-deco' style={{ display: 'contents' }}>
+              <HashStripe width={56} height={40} />
+            </span>
             <div
+              className='m-sw-deco'
               aria-hidden
               style={{
                 width: 40,
@@ -2685,6 +2937,7 @@ function SelectedWork() {
               <ArrowRightGlyph />
             </a>
             <div
+              className='m-sw-deco'
               aria-hidden
               style={{
                 width: 38,
@@ -2697,12 +2950,14 @@ function SelectedWork() {
             >
               <FolderPlusGlyph />
             </div>
-            <HashStripe width={56} height={40} />
+            <span className='m-sw-deco' style={{ display: 'contents' }}>
+              <HashStripe width={56} height={40} />
+            </span>
           </div>
         </div>
 
         {/* Right column: '26 + making cool S#!t */}
-        <div style={{ position: 'relative' }}>
+        <div className='m-sw-col-side' style={{ position: 'relative' }}>
           <div
             style={{
               ...display(192, C.oldWhite, 0.16),
@@ -2767,6 +3022,7 @@ function SelectedWork() {
           >
             {/* Header: title + tags */}
             <div
+              className='m-sw-head'
               style={{
                 position: 'absolute',
                 left: 0,
@@ -2814,6 +3070,7 @@ function SelectedWork() {
         <a
           href='#'
           aria-label={`View case ${current.name}`}
+          className='m-sw-pill'
           style={{
             position: 'absolute',
             top: 140,
@@ -3002,6 +3259,7 @@ function SelectedWork() {
         {/* See more button */}
         <a
           href='#cases'
+          className='m-sw-seemore'
           style={{
             background: C.night,
             border: `1px solid rgba(233,230,212,0.64)`,
@@ -3060,6 +3318,7 @@ function SelectedWork() {
 
         {/* segmented bar — centrada absolutamente con respecto al strip completo */}
         <div
+          className='m-sw-bar'
           style={{
             position: 'absolute',
             left: '50%',
@@ -3089,6 +3348,52 @@ function SelectedWork() {
           ))}
         </div>
       </div>
+
+      <style>{`
+        /* ── SelectedWork MOBILE — Figma "Container" (375x1056): heading
+           block with 16px margins, full-bleed project card, pagination strip
+           with page info left + segmented bar right. */
+        @media (max-width: 760px) {
+          .m-sw { width: auto !important; padding: 40px 0 48px !important; }
+          .m-sw-row {
+            width: auto !important;
+            height: auto !important;
+            margin: 0 16px;
+            display: block !important;
+            padding: 24px 0 32px;
+          }
+          /* '22 / '26 ghost-year side columns out */
+          .m-sw-col-side { display: none !important; }
+          .m-sw-deco { display: none !important; }
+          /* headline left-aligned (Figma), eyebrow + button stay centered */
+          .m-sw-row > div > div[data-reveal] + div[data-reveal] {
+            text-align: left !important;
+            align-self: stretch;
+          }
+          .m-sw-head h3 { font-size: 48px !important; line-height: 38.4px !important; }
+          .m-sw-card { width: auto !important; height: 492px !important; }
+          /* title + tags stack vertically on the image */
+          .m-sw-head {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 12px;
+            padding: 32px 16px 0 !important;
+          }
+          .m-sw-head > div { margin-top: 0 !important; }
+          .m-sw-pill { display: none !important; }
+          .m-sw-pag {
+            width: auto !important;
+            margin: 0 16px;
+            grid-template-columns: 16px 1fr 12px !important;
+          }
+          .m-sw-seemore { display: none !important; }
+          .m-sw-bar {
+            left: auto !important;
+            right: 16px !important;
+            transform: translateY(-50%) !important;
+          }
+        }
+      `}</style>
     </section>
   );
 }
@@ -3214,23 +3519,16 @@ function ThumbBrackets() {
    generated programmatically (Fibonacci sphere) so there are zero
    hand-tuned coordinates to drift. `w` = placeholder label width. */
 type TbLogo = { w?: number; name: string; meta: string };
-const TB_LOGOS: TbLogo[] = [
-  { name: 'Partner 01', meta: 'agency · since 2024' },
-  { name: 'Partner 02', meta: 'studio · since 2023' },
-  { name: 'Partner 03', meta: 'founder · 2025' },
-  { name: 'Partner 04', meta: 'agency · since 2024' },
-  { name: 'Partner 05', meta: 'founder · 2024' },
-  { name: 'Partner 06', meta: 'studio · since 2025' },
-  { name: 'Partner 07', meta: 'founder · 2023' },
-  { name: 'Partner 08', meta: 'agency · since 2025' },
-  { name: 'Partner 09', meta: 'founder · 2024' },
-  { name: 'Partner 10', w: 60, meta: 'studio · since 2024' },
-  { name: 'Partner 11', meta: 'founder · 2025' },
-  { name: 'Partner 12', meta: 'agency · since 2023' },
-];
+/* No real partners yet — every node is an open slot. When partners land,
+   swap these for { name, meta } real entries (and put the real names back
+   in the hover card). */
+const TB_LOGOS: TbLogo[] = Array.from({ length: 12 }, (_, i) => ({
+  name: `Slot ${String(i + 1).padStart(2, '0')}`,
+  meta: 'reserved · 2026',
+}));
 
 /* Logical container coordinate space (pre-zoom). The whole section lives
-   inside #v2-canvas which has `zoom: calc(100vw/1200px)`. EVERYTHING here
+   inside #site-canvas which has `zoom: calc(100vw/1200px)`. EVERYTHING here
    is positioned in this 1072×663 logical space — the SVG (viewBox), the
    logo divs, and the pill — so the browser's zoom scales them uniformly
    and they stay consistent with each other.
@@ -3286,11 +3584,15 @@ function TbProjector({
   logosRef,
   linesRef,
   hoveredRef,
+  cw,
+  ch,
 }: {
   positions: [number, number, number][];
   logosRef: React.MutableRefObject<(HTMLDivElement | null)[]>;
   linesRef: React.MutableRefObject<(SVGLineElement | null)[]>;
   hoveredRef: React.MutableRefObject<number | null>;
+  cw: number;
+  ch: number;
 }) {
   const { camera } = useThree();
   const vRef = useRef(new Vector3());
@@ -3304,8 +3606,8 @@ function TbProjector({
       v.set(wx, wy, wz);
       const dist = camera.position.distanceTo(v);
       v.project(camera); // → NDC [-1,1]
-      const sx = (v.x * 0.5 + 0.5) * TB_CW;
-      const sy = (-v.y * 0.5 + 0.5) * TB_CH;
+      const sx = (v.x * 0.5 + 0.5) * cw;
+      const sy = (-v.y * 0.5 + 0.5) * ch;
       // closer than camera-center → bigger; farther → smaller
       const scale = Math.min(1.35, Math.max(0.62, (camDist / dist) * 0.95));
       // depth 0..1 (1 = nearest) for z-index + opacity
@@ -3340,16 +3642,23 @@ function TbCameraRig({
   linesRef,
   hoveredRef,
   hovered,
+  cw,
+  ch,
 }: {
   positions: [number, number, number][];
   logosRef: React.MutableRefObject<(HTMLDivElement | null)[]>;
   linesRef: React.MutableRefObject<(SVGLineElement | null)[]>;
   hoveredRef: React.MutableRefObject<number | null>;
   hovered: boolean;
+  cw: number;
+  ch: number;
 }) {
+  // narrow (portrait) container → pull the camera back so the full sphere
+  // fits the reduced horizontal frustum (mobile comp)
+  const camZ = cw / ch < 1 ? 6.4 : 4.2;
   return (
     <Canvas
-      camera={{ position: [0, 0, 4.2], fov: 50 }}
+      camera={{ position: [0, 0, camZ], fov: 50 }}
       style={{ position: 'absolute', inset: 0, cursor: 'grab' }}
       gl={{ antialias: false, alpha: true }}
       dpr={1}
@@ -3370,6 +3679,8 @@ function TbCameraRig({
         logosRef={logosRef}
         linesRef={linesRef}
         hoveredRef={hoveredRef}
+        cw={cw}
+        ch={ch}
       />
     </Canvas>
   );
@@ -3387,6 +3698,24 @@ function TrustedByCanvas() {
   hoveredRef.current = hovered;
   const positions = useMemo(() => tbFibonacciSphere(TB_LOGOS.length), []);
 
+  // Projection space = the container's LAYOUT size (offsetWidth ignores the
+  // ancestor `zoom`, so on desktop this stays the logical 1072×663; on
+  // mobile it follows the real container → constellation fits 375px).
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: TB_CW, h: TB_CH });
+  // layout effect: medir ANTES del primer paint del cliente — que ni un
+  // frame pinte el svg a 1072 en mobile
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const measure = () =>
+      setSize({ w: el.offsetWidth || TB_CW, h: el.offsetHeight || TB_CH });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const tipBase: React.CSSProperties = {
     fontFamily: 'var(--font-mono)',
     fontWeight: 500,
@@ -3394,11 +3723,17 @@ function TrustedByCanvas() {
     lineHeight: 1,
   };
 
-  const cxPx = TB_CW / 2;
-  const cyPx = TB_CH / 2;
+  const cxPx = size.w / 2;
+  const cyPx = size.h / 2;
 
   return (
     <>
+      {/* size probe — fills the container, drives the projection space */}
+      <div
+        ref={boxRef}
+        aria-hidden
+        style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+      />
       {/* invisible 3D driver — camera + OrbitControls + per-frame projector */}
       <TbCameraRig
         positions={positions}
@@ -3406,13 +3741,15 @@ function TrustedByCanvas() {
         linesRef={linesRef}
         hoveredRef={hoveredRef}
         hovered={hovered !== null}
+        cw={size.w}
+        ch={size.h}
       />
 
       {/* SVG lines — logical viewBox, endpoints synced each frame */}
       <svg
-        width={TB_CW}
-        height={TB_CH}
-        viewBox={`0 0 ${TB_CW} ${TB_CH}`}
+        width={size.w}
+        height={size.h}
+        viewBox={`0 0 ${size.w} ${size.h}`}
         style={{
           position: 'absolute',
           inset: 0,
@@ -3439,13 +3776,17 @@ function TrustedByCanvas() {
 
       {/* logo overlay — absolute divs in logical space, positioned via
           refs each frame. pointer-events:none on the layer so drag on
-          empty space reaches the canvas; each logo re-enables its own. */}
+          empty space reaches the canvas; each logo re-enables its own.
+          z: the center pill sits at zIndex 5 (sibling layer), so the
+          hover card (z inside THIS layer) can never paint above it from
+          z2 — while something is hovered, lift the whole layer above the
+          pill so the card isn't covered by the yellow block. */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
           pointerEvents: 'none',
-          zIndex: 2,
+          zIndex: hovered != null ? 6 : 2,
         }}
       >
         {TB_LOGOS.map((logo, i) => {
@@ -3465,6 +3806,8 @@ function TrustedByCanvas() {
                 top: 0,
                 width: w,
                 height: 16,
+                // hovered node (and its card) above the sibling nodes
+                zIndex: isHovered ? 5 : undefined,
                 // transform set imperatively by TbProjector; this is the
                 // pre-paint fallback (center) before the first frame
                 transform: `translate(-50%,-50%) translate(${cxPx}px, ${cyPx}px)`,
@@ -3514,7 +3857,7 @@ function TrustedByCanvas() {
                   }}
                 />
                 <span style={{ position: 'relative', zIndex: 2 }}>
-                  Company logo
+                  {logo.name}
                 </span>
 
                 {isHovered && (
@@ -3540,7 +3883,7 @@ function TrustedByCanvas() {
                         letterSpacing: '0.04em',
                       }}
                     >
-                      partner preview
+                      partner slot
                     </div>
                     <div
                       style={{
@@ -3548,11 +3891,11 @@ function TrustedByCanvas() {
                         marginTop: 4,
                         fontSize: 12,
                         fontWeight: 600,
-                        color: C.white88,
+                        color: C.gold,
                         textTransform: 'uppercase',
                       }}
                     >
-                      {logo.name}
+                      Coming soon
                     </div>
                     <div
                       style={{
@@ -3609,6 +3952,7 @@ function TrustedBy() {
   const marker = (left: number, top: number) => (
     <span
       aria-hidden
+      className='m-tb-marker'
       style={{
         position: 'absolute',
         left,
@@ -3625,6 +3969,7 @@ function TrustedBy() {
   return (
     <section
       id='trusted-by'
+      className='m-tb'
       style={{
         position: 'relative',
         width: 1200,
@@ -3635,6 +3980,7 @@ function TrustedBy() {
           from the header top to the bottom of the orange sign-off bar ── */}
       <div
         aria-hidden
+        className='m-tb-rails'
         style={{
           position: 'absolute',
           left: 64,
@@ -3650,6 +3996,7 @@ function TrustedBy() {
 
       {/* ── Header band (264) ── */}
       <div
+        className='m-tb-header'
         style={{
           position: 'absolute',
           left: 64,
@@ -3673,6 +4020,7 @@ function TrustedBy() {
 
         {/* central divider line */}
         <div
+          className='m-tb-divider'
           style={{
             position: 'absolute',
             left: 443,
@@ -3685,6 +4033,7 @@ function TrustedBy() {
 
         {/* LEFT — tag pill + partner counts */}
         <div
+          className='m-tb-tag'
           style={{
             position: 'absolute',
             top: 24,
@@ -3700,11 +4049,12 @@ function TrustedBy() {
           }}
         >
           <span>our</span>
-          <span style={{ color: C.white48 }}>[ amazing ]</span>
+          <span style={{ color: C.white48 }}>[ future ]</span>
           <span>partners</span>
         </div>
 
         <div
+          className='m-tb-counts'
           style={{
             position: 'absolute',
             bottom: 24,
@@ -3716,13 +4066,15 @@ function TrustedBy() {
             textTransform: 'uppercase',
           }}
         >
-          <span>2 agency partners</span>
+          <span>{TB_LOGOS.length} partner slots</span>
           <span>•</span>
-          <span>+26 founders</span>
+          <span>opening 2026</span>
         </div>
 
         {/* RIGHT — section number + headline + description + index */}
         <div
+          className='m-tb-eyebrow'
+          data-reveal
           style={{
             position: 'absolute',
             top: 24,
@@ -3740,6 +4092,8 @@ function TrustedBy() {
         </div>
 
         <h2
+          className='m-tb-h2'
+          data-reveal
           style={{
             position: 'absolute',
             top: 58,
@@ -3758,6 +4112,8 @@ function TrustedBy() {
         </h2>
 
         <p
+          className='m-tb-desc'
+          data-reveal
           style={{
             position: 'absolute',
             top: 184,
@@ -3776,6 +4132,7 @@ function TrustedBy() {
         </p>
 
         <div
+          className='m-tb-index'
           style={{
             position: 'absolute',
             top: 184,
@@ -3795,6 +4152,7 @@ function TrustedBy() {
 
       {/* ── Logo Container (663) — R3F constellation canvas ── */}
       <div
+        className='m-tb-canvas'
         style={{
           position: 'absolute',
           left: 64,
@@ -3890,6 +4248,7 @@ function TrustedBy() {
 
       {/* ── Footer bar (Figma 4409:3660) — sign-off strip, top 927, h≈24.5 ── */}
       <div
+        className='m-tb-signoff'
         style={{
           position: 'absolute',
           left: 64,
@@ -3916,6 +4275,7 @@ function TrustedBy() {
           orange dithered pattern on top, top ≈951.5, 1072×24 ── */}
       <div
         aria-hidden
+        className='m-tb-vector'
         style={{
           position: 'absolute',
           left: 64,
@@ -3942,7 +4302,61 @@ function TrustedBy() {
 
       {/* spacer gives the section its full height (Figma 975.56) so the
           absolutely-positioned header + canvas + footer bars are reserved */}
-      <div aria-hidden style={{ height: 975.56 }} />
+      <div aria-hidden className='m-tb-spacer' style={{ height: 975.56 }} />
+
+      <style>{`
+        /* ── TrustedBy MOBILE — Figma "Frame 48099112" (375x1027): header
+           keeps only eyebrow + headline; the constellation re-flows to the
+           full container width (projection space follows the real size). */
+        @media (max-width: 760px) {
+          .m-tb { width: auto !important; }
+          .m-tb-rails, .m-tb-marker, .m-tb-divider, .m-tb-tag,
+          .m-tb-counts, .m-tb-desc, .m-tb-index, .m-tb-spacer {
+            display: none !important;
+          }
+          .m-tb-header {
+            position: static !important;
+            width: auto !important;
+            height: auto !important;
+            padding: 24px 16px 40px;
+          }
+          .m-tb-eyebrow { position: static !important; }
+          .m-tb-h2 {
+            position: static !important;
+            margin-top: 24px !important;
+            font-size: clamp(44px, 16vw, 64px) !important;
+            letter-spacing: -0.06em !important;
+            line-height: 0.8 !important;
+          }
+          /* relative (NO static): el svg de líneas, el Canvas y los logos son
+             hijos absolutos — static los sacaba de este containing block y el
+             svg SSR (1072px) desbordaba el documento SIN que el overflow:hidden
+             pudiera clipearlo (el clipping solo aplica dentro de la cadena de
+             containing blocks). */
+          .m-tb-canvas {
+            position: relative !important;
+            top: auto !important;
+            left: auto !important;
+            width: auto !important;
+            border-top: 1px solid ${C.steelDark};
+          }
+          .m-tb-signoff {
+            position: static !important;
+            width: auto !important;
+            height: auto !important;
+            padding: 8px 16px !important;
+          }
+          /* relative (NO static): el img de la trama es absolute inset:0 y
+             necesita este div como containing block — static lo anclaba a la
+             sección y la trama quedaba flotando en el medio. */
+          .m-tb-vector {
+            position: relative !important;
+            top: auto !important;
+            left: auto !important;
+            width: auto !important;
+          }
+        }
+      `}</style>
     </section>
   );
 }
@@ -3980,6 +4394,7 @@ function MainFooter() {
       {/* ── Orange tagline bar ── */}
       <div
         className='m-footer-bar'
+        data-reveal
         style={{
           background: C.apple,
           color: C.night,
@@ -4041,6 +4456,7 @@ function MainFooter() {
       >
         {/* Row 1: five even-ish cells */}
         <div
+          className='m-footer-row1'
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr',
@@ -4059,6 +4475,7 @@ function MainFooter() {
 
         {/* Row 2: barcode-ish denser data */}
         <div
+          className='m-footer-row2'
           style={{
             display: 'grid',
             gridTemplateColumns:
@@ -4131,6 +4548,30 @@ function MainFooter() {
       >
         <S value={t.main.footer.copyright} />
       </span>
+
+      <style>{`
+        /* ── MainFooter MOBILE — Figma strip (375x96): tagline row fs8,
+           barcode rows compressed to the cells the mobile comp keeps. */
+        @media (max-width: 760px) {
+          .m-footer { padding: 0 16px !important; }
+          .m-footer-bar {
+            height: 44px !important;
+            padding: 0 12px !important;
+            font-size: 8px !important;
+            gap: 8px !important;
+          }
+          .m-footer-grid { font-size: 6px; }
+          .m-footer-row1 { grid-template-columns: 1fr 1fr 1fr !important; }
+          .m-footer-row1 > div:nth-child(2),
+          .m-footer-row1 > div:nth-child(4) { display: none !important; }
+          .m-footer-row2 {
+            grid-template-columns: 1.5fr 0.6fr 0.6fr 0.4fr 0.4fr 1.5fr !important;
+          }
+          .m-footer-row2 > div:nth-child(2),
+          .m-footer-row2 > div:nth-child(4) { display: none !important; }
+          .m-footer-grid > div > div { font-size: 6px !important; padding: 0 6px !important; }
+        }
+      `}</style>
     </footer>
   );
 }
@@ -4182,40 +4623,66 @@ function FourVerbs() {
   // Cada card subsiguiente suma 32 (row padding-top) + 288 (card) + 40
   // (row spacer interno) = 360 — excepto el último (sin spacer post).
   // Last value = release point; all cards travel together past it.
+  // En MOBILE (<760, sin zoom) el flow es nativo y las alturas variables →
+  // las posiciones se MIDEN del DOM (offsetTop/offsetHeight no se afectan
+  // por los translate3d que aplicamos, a diferencia de getBoundingClientRect).
   const PIN_Y = 222;
   const CARD_TOP = [408, 768, 1128, 1488];
+  const headerRef = useRef<HTMLDivElement>(null);
 
   const update = useCallback(() => {
     const section = sectionRef.current;
     if (!section) return;
     const rect = section.getBoundingClientRect();
-    const zoom = rect.width / 1200 || 1;
-    const mobile = window.innerWidth < 980;
+    const mobile = window.innerWidth < 760;
+    // sin zoom en mobile: 1 unidad = 1px real
+    const zoom = mobile ? 1 : rect.width / 1200 || 1;
     const sectionTopComp = rect.top / zoom;
-    const RELEASE = CARD_TOP[CARD_TOP.length - 1];
 
-    // Extra scroll runway AFTER release during which the whole stack
-    // actively translates UP (beyond the natural section scroll), so the
-    // stacked cards hide completely BEHIND the sticky header by the end.
-    // 288 = one card height → guarantees full disappearance.
-    const SCROLL_OUT = 288;
+    let pinY = PIN_Y;
+    let cardTop = CARD_TOP;
+    let scrollOut = 288; // one desktop card height
+    if (mobile) {
+      // header sticky a top:0 → su bottom on-screen = su altura
+      pinY = headerRef.current?.offsetHeight ?? 0;
+      // offsetTop relativo a la sección (.m-fv es position:relative →
+      // offsetParent chain: row → .m-fv-stack → section)
+      const offsetWithin = (el: HTMLElement) => {
+        let y = 0;
+        let n: HTMLElement | null = el;
+        while (n && n !== section) {
+          y += n.offsetTop;
+          n = n.offsetParent as HTMLElement | null;
+        }
+        return y;
+      };
+      // medir el top de la CARD interna, no del row: los rows tienen
+      // padding-top distinto (16 el primero, 32 el resto) y pinear el row
+      // dejaría la primera card 16px más arriba que las demás
+      cardTop = cardRefs.current.map((c) => {
+        if (!c) return 0;
+        const inner = c.querySelector<HTMLElement>('.m-fv-card');
+        return offsetWithin(c) + (inner?.offsetTop ?? 0);
+      });
+      const last = cardRefs.current[cardRefs.current.length - 1];
+      scrollOut = last?.offsetHeight ?? 600;
+    }
+    const RELEASE = cardTop[cardTop.length - 1];
 
     cardRefs.current.forEach((card, i) => {
       if (!card) return;
-      const cap = RELEASE - CARD_TOP[i];
-      const pinTy = PIN_Y - sectionTopComp - CARD_TOP[i];
+      const cap = RELEASE - cardTop[i];
+      const pinTy = pinY - sectionTopComp - cardTop[i];
       let ty: number;
-      if (mobile) {
-        ty = 0;
-      } else if (pinTy <= 0) {
+      if (pinTy <= 0) {
         // before pin → no transform (natural flow)
         ty = 0;
       } else if (pinTy <= cap) {
-        // pinned at PIN_Y
+        // pinned at pinY
         ty = pinTy;
       } else {
         // past release → slide UP at 1x extra scroll rate (2x effective)
-        const overshoot = Math.min(SCROLL_OUT, pinTy - cap);
+        const overshoot = Math.min(scrollOut, pinTy - cap);
         ty = cap - overshoot;
       }
       card.style.transform = `translate3d(0,${ty}px,0)`;
@@ -4246,7 +4713,7 @@ function FourVerbs() {
       aria-label='Four verbs'
     >
       {/* section eyebrow — keeps the document numbering sequential */}
-      <div className='m-fv-eyebrow'>
+      <div className='m-fv-eyebrow' data-reveal>
         <span className='m-fv-eyebrow-num'>/05</span>
         <span>
           <S value={t.landing.processEyebrow} />
@@ -4254,7 +4721,7 @@ function FourVerbs() {
       </div>
 
       {/* ── Top header band ── */}
-      <div className='m-fv-header'>
+      <div ref={headerRef} className='m-fv-header'>
         {/* side brackets — stepped 5-band shapes, mirrored on the right */}
         <svg
           aria-hidden
@@ -4328,7 +4795,7 @@ function FourVerbs() {
         </svg>
         <div className='m-fv-header-inner'>
           {/* Row 1: title left + nav text right */}
-          <div className='m-fv-row1'>
+          <div className='m-fv-row1' data-reveal>
             <h2 className='m-fv-headline'>
               <S value={t.process.title1} />
             </h2>
@@ -4358,7 +4825,7 @@ function FourVerbs() {
           {/* horizontal divider */}
           <div className='m-fv-divider' />
           {/* Row 2: loop note left + headline right */}
-          <div className='m-fv-row2'>
+          <div className='m-fv-row2' data-reveal>
             <div className='m-fv-loop'>
               <span className='m-fv-nav-text'>
                 <S value={t.process.loopNote} />
@@ -4469,6 +4936,20 @@ function FourVerbs() {
                     aria-hidden
                     draggable={false}
                   />
+                  {/* grain overlay — same params as the Services visuals so
+                      el grano se ve continuo a través de la landing */}
+                  <div
+                    aria-hidden
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      backgroundImage: 'url(/hero/texture.webp)',
+                      backgroundSize: '100% auto',
+                      backgroundRepeat: 'repeat-y',
+                      backgroundPosition: 'top center',
+                      pointerEvents: 'none',
+                    }}
+                  />
                   <span aria-hidden style={{ ...dot, right: 0, top: 0 }} />
                   <span aria-hidden style={{ ...dot, right: 0, bottom: 0 }} />
                 </div>
@@ -4482,6 +4963,9 @@ function FourVerbs() {
 
       <style>{`
         .m-fv {
+          /* relative → offsetParent de los cards: el pinning mobile mide
+             offsetTop contra la sección */
+          position: relative;
           padding: 80px 64px 0;
           background: transparent;
           color: ${C.oldWhite};
@@ -4729,17 +5213,35 @@ function FourVerbs() {
           padding: 0;
         }
 
+        /* ── MOBILE — Figma "Main container" (375x2632): banda de header con
+           "Four verbs" / línea / "every week." apilados, una sola línea de
+           nav text, y cards en columna (info arriba, dot-art 304 abajo). */
         @media (max-width: 760px) {
           .m-fv { padding: 64px 16px; }
-          .m-fv-header { height: auto; }
-          .m-fv-header-inner { padding: 16px 16px; }
-          .m-fv-headline { font-size: 56px; }
+          /* mismo efecto que desktop: header sticky arriba + cards que se
+             acumulan debajo (el JS mide las posiciones reales del DOM) */
+          .m-fv-header { height: auto; margin: 24px 0; }
+          .m-fv-bracket { display: none; }
+          .m-fv-header-inner { padding: 20px 16px; }
+          .m-fv-headline,
+          .m-fv-es .m-fv-headline { font-size: clamp(40px, 15vw, 64px); }
+          .m-fv-headline-r { text-align: left; margin-left: 0; }
           .m-fv-row1, .m-fv-row2 { flex-direction: column; gap: 8px; }
-          .m-fv-nav, .m-fv-loop { margin-top: 0; }
+          /* Figma mobile: una sola línea de nav text, debajo del título */
+          .m-fv-nav { display: none; }
+          .m-fv-loop { margin-top: 12px; order: 2; align-self: flex-start; padding-bottom: 0; }
           .m-fv-card { height: auto; }
-          .m-fv-card-inner { width: 100%; grid-template-columns: 1fr; }
-          .m-fv-info-head, .m-fv-info-desc { height: auto; min-height: 100px; }
-          .m-fv-art { height: 200px; border-left: none; border-top: 1px solid ${C.steel}; }
+          .m-fv-card-inner { width: 100%; grid-template-columns: 1fr; grid-template-rows: none; }
+          .m-fv-info { border-right: 1px solid ${C.steel}; }
+          .m-fv-info-head { height: auto; padding: 16px; }
+          .m-fv-pagination { display: none; }
+          .m-fv-info-desc { height: auto; min-height: 0; padding: 16px; }
+          .m-fv-art {
+            width: 100%;
+            height: 304px;
+            border-left: 1px solid ${C.steel};
+            border-top: 1px solid ${C.steel};
+          }
         }
       `}</style>
     </section>
@@ -4753,7 +5255,7 @@ function FourVerbs() {
 function CTASection() {
   const t = useT();
   // Make the frame exactly screen-height *visually*, regardless of the
-  // #v2-canvas zoom. Convert real viewport height → design space px
+  // #site-canvas zoom. Convert real viewport height → design space px
   // (1200-wide canvas) and expose it as a CSS var.
   useEffect(() => {
     const update = () => {
@@ -4805,12 +5307,6 @@ function CTASection() {
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              // Calibración: el "negro" REAL del mp4 (post YUV→RGB del
-              // browser) es #101010 = 16, NO #000. Para landear ese 16 en
-              // 31 (= page bg #1F1F1B):
-              //   (16-128)*0.88 + 128 = 29.44 → *1.1 = 32.4 ≈ #1F ✓
-              // El black del video matchea el bg → cuadrado invisible.
-              // El contenido brillante sigue como acento sutil.
               filter: 'brightness(2.3) blur(6px)',
               transform: 'scale(1.05)',
               opacity: 0.4,
@@ -4826,7 +5322,7 @@ function CTASection() {
         <span aria-hidden className='m-cta-cnr br' />
 
         {/* section eyebrow — keeps the document numbering sequential */}
-        <div className='m-cta-eyebrow'>
+        <div className='m-cta-eyebrow' data-reveal>
           <span className='m-cta-eyebrow-num'>/06</span>
           <span>
             <S value={t.landing.cta.eyebrow} />
@@ -4835,7 +5331,7 @@ function CTASection() {
 
         {/* main content */}
         <div className='m-cta-content'>
-          <h2 className='m-cta-headline'>
+          <h2 className='m-cta-headline' data-reveal>
             {t.landing.cta.headlineLines.map((line, li) => (
               <span key={li} className='m-cta-line'>
                 {line.map((tok, ti) =>
@@ -4856,7 +5352,7 @@ function CTASection() {
             ))}
           </h2>
 
-          <div className='m-cta-btn-wrap'>
+          <div className='m-cta-btn-wrap' data-reveal>
             <span aria-hidden className='m-cta-btn-cnr tl' />
             <span aria-hidden className='m-cta-btn-cnr tr' />
             <span aria-hidden className='m-cta-btn-cnr bl' />
@@ -5009,6 +5505,36 @@ function CTASection() {
         .m-cta-btn-cnr.tr { top: 0;    right: 0;   border-top-width: 1px;    border-right-width: 1px; }
         .m-cta-btn-cnr.bl { bottom: 0; left: 0;    border-bottom-width: 1px; border-left-width: 1px;  }
         .m-cta-btn-cnr.br { bottom: 0; right: 0;   border-bottom-width: 1px; border-right-width: 1px; }
+
+        /* ── MOBILE — Figma "CTA section" (375x552): full-bleed frame,
+           headline 2 líneas con accent chico, botón centrado.
+           OJO: --cta-screen-h está en design-px (comp 1200) → inválido sin
+           zoom; abajo de 760 se reemplaza por 100svh. */
+        @media (max-width: 760px) {
+          .m-cta { padding: 0; }
+          .m-cta-frame {
+            width: auto;
+            min-height: 100svh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+          }
+          .m-cta-content { padding-top: 0; }
+          .m-cta-eyebrow { top: 16px; left: 16px; }
+          .m-cta-cnr.tl { top: 16px;    left: 16px;  }
+          .m-cta-cnr.tr { top: 16px;    right: 16px; }
+          .m-cta-cnr.bl { bottom: 16px; left: 16px;  }
+          .m-cta-cnr.br { bottom: 16px; right: 16px; }
+          .m-cta-headline { font-size: clamp(44px, 18.5vw, 72px); }
+          .m-cta-accent {
+            width: 0.6em;
+            height: 0.72em;
+            border-radius: 10px;
+            margin: 0 5px 0 9px;
+          }
+          .m-cta-accent img { border-radius: 10px; }
+          .m-cta-btn-wrap { margin-top: 32px; }
+        }
       `}</style>
     </section>
   );
@@ -5148,7 +5674,7 @@ function LandingFooter() {
       </div>
 
       {/* ── Main content: button + socials + contact + tags ── */}
-      <div className='lf-content-wrap'>
+      <div className='lf-content-wrap' data-reveal>
         <span aria-hidden className='lf-content-cnr tl' />
         <span aria-hidden className='lf-content-cnr tr' />
         <span aria-hidden className='lf-content-cnr bl' />
@@ -5179,7 +5705,7 @@ function LandingFooter() {
             </div>
             <a
               className='lf-link'
-              href='#'
+              href='https://www.linkedin.com/company/90th-garage/'
               target='_blank'
               rel='noopener noreferrer'
             >
@@ -5187,7 +5713,7 @@ function LandingFooter() {
             </a>
             <a
               className='lf-link'
-              href='#'
+              href='https://www.instagram.com/90thgarage/'
               target='_blank'
               rel='noopener noreferrer'
             >
@@ -5202,7 +5728,7 @@ function LandingFooter() {
             </div>
             <a
               className='lf-link'
-              href='#'
+              href='https://www.framer.com/@90th/'
               target='_blank'
               rel='noopener noreferrer'
             >
@@ -5210,7 +5736,7 @@ function LandingFooter() {
             </a>
             <a
               className='lf-link'
-              href='#'
+              href='https://github.com/90thGarage/'
               target='_blank'
               rel='noopener noreferrer'
             >
@@ -5411,6 +5937,7 @@ function LandingFooter() {
           height: 8px;
           background: ${C.apple};
           flex-shrink: 0;
+          animation: blinkDot 1.4s steps(1, end) infinite;
         }
         .lf-slots-text {
           font-size: 14px;
@@ -5499,6 +6026,37 @@ function LandingFooter() {
         }
         .lf-meta-copy { text-align: left; line-height: 1.4; }
         .lf-meta-made { text-align: right; line-height: 1.4; }
+
+        /* ── MOBILE — Figma "Footer" (375x783): columnas apiladas, wordmark
+           a ancho completo, meta row en flow (no overlay). */
+        @media (max-width: 760px) {
+          .landing-footer { width: auto; padding: 24px 16px 0; }
+          .lf-content {
+            grid-template-columns: 1fr;
+            gap: 28px;
+            padding: 16px;
+          }
+          /* reset del divider vertical del layout desktop */
+          .lf-content > *:nth-child(2) {
+            padding: 0;
+            border-left: none;
+            margin: 0;
+          }
+          .lf-slots { width: 100%; }
+          .lf-tags { justify-self: start; flex-direction: row; gap: 8px; }
+          .lf-wordmark { height: auto; }
+          .lf-meta {
+            position: static;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 16px;
+            padding: 16px 0;
+            font-size: 10px;
+            text-shadow: none;
+          }
+          .lf-meta > span[aria-hidden] { display: none; }
+        }
       `}</style>
     </footer>
   );
@@ -5522,7 +6080,7 @@ function MainInner() {
   }, [lenis]);
 
   return (
-    <div id='v2-canvas'>
+    <div id='site-canvas'>
       <PixelGridBg />
       <LeftRail beep={beep} />
       <RightRail
@@ -5558,6 +6116,9 @@ function MainInner() {
         </div>
       </main>
 
+      {/* Scroll-entrance reveals for every [data-reveal] block */}
+      <ScrollFX />
+
       <style>{`
         /* CTA + Footer stack — CTA sticks at top, Footer slides UP over it
            thanks to a higher z-index. The user scrolls past CTA and the
@@ -5588,7 +6149,7 @@ function MainInner() {
            1200px and zoom-scale it to fill the viewport width, so every
            element (rails, type, wordmark) keeps the comp proportions on
            any screen. Disabled below the mobile breakpoint (see @media). */
-        #v2-canvas { width: 1200px; zoom: calc(100vw / 1200px); position: relative; }
+        #site-canvas { width: 1200px; zoom: calc(100vw / 1200px); position: relative; }
         /* Global grain — texture on the content wrapper (full flow height).
            Transparent sections show it through; the hero's opaque bg covers it
            and uses its own texture copy. Same size + top anchor as the hero
@@ -5671,48 +6232,76 @@ function MainInner() {
 
         .m-nav-cta:hover { background: ${C.oldWhite}; border-color: ${C.oldWhite}; }
 
-        @media (max-width: 980px) {
-          .m-nav { padding: 14px 24px !important; }
-          .m-nav-links { gap: 18px !important; }
-          .m-nav-links a:not(.m-nav-cta) { display: none; }
-          .m-hero { padding: 0 20px 16px !important; height: auto !important; min-height: calc(100vh - 56px) !important; }
-          .m-hero-meta { font-size: 9px !important; gap: 10px !important; padding: 10px 0 !important; }
-          .m-hero-midbar { font-size: 9px !important; gap: 8px !important; padding: 10px 0 !important; }
-          .m-hero-meta-mid { display: none !important; }
-          .m-hero-wordmark { font-size: clamp(48px, 17vw, 104px) !important; }
-          .m-hero-visual-img { width: 100% !important; }
-          .m-hero-foot-overlay { position: static !important; height: auto !important; left: auto !important; right: auto !important; padding-bottom: 0 !important; }
+        /* ── MOBILE — Figma "Home - Mobile" (4409:4627, 375px comp) ──────
+           Above 760px the 1200px comp zoom-scales to the viewport. Below,
+           zoom turns off and the layout re-flows natively to the mobile
+           comp (375px base, fluid up to 760). */
+        @media (max-width: 760px) {
+          #site-canvas { width: auto !important; zoom: 1 !important; }
+          /* desktop side rails out — mobile uses the hero nav bar */
+          .hc-rail { display: none !important; }
+
+          /* ── HERO ── */
+          .m-hero {
+            padding: 12px 16px 0 !important;
+            min-height: 100svh !important;
+          }
+          .m-hero-meta { font-size: 10px !important; gap: 12px !important; padding: 8px 0 !important; }
+          .m-hero-meta-mid, .m-hero-meta-cmd { display: none !important; }
+          /* wordmark wraps: WE + logo on row 1, BUILD on row 2 (Figma 134px
+             on 375 → 35.7vw) */
+          .m-hero-wordmark {
+            font-size: clamp(96px, 35.7vw, 200px) !important;
+            line-height: 0.8 !important;
+            flex-wrap: wrap !important;
+            justify-content: flex-start !important;
+            gap: 0 0.08em !important;
+            margin-top: 24px !important;
+          }
+          .m-hero-wordmark .m-hero-logobox { height: 0.7em !important; }
+          .m-hero-wordmark > span:last-child { flex-basis: 100%; }
+          /* claims bar out, tagline box in */
+          .m-hero-midbar { display: none !important; }
+          .m-hero-tagline-m { display: block !important; margin-top: 20px; }
+          /* foot row drops into flow right under the tagline (the visual
+             stays after it — order 3) */
+          .m-hero-foot-overlay {
+            position: static !important;
+            height: auto !important;
+            padding: 20px 0 0 !important;
+          }
+          /* full-bleed (cancela el padding 16 del hero) y CLIP del video
+             adentro: el video 180vw NO puede desbordar el documento — iOS
+             ignora overflow-x de body para el paneo táctil y dejaba panear
+             la página más allá del loader/viewport. */
+          .m-hero-visual {
+            order: 3;
+            padding: 0 !important;
+            flex: 1;
+            margin: 0 -16px;
+            overflow: hidden;
+          }
+          /* Figma BG video: 772px on a 375 screen → ~200vw, centered by the
+             flex container (flex:none evita que lo encoja) */
+          .m-hero-visual-img {
+            width: 180vw !important;
+            max-width: none !important;
+            flex: none;
+            margin: 0;
+          }
           .m-hero-foot { gap: 12px !important; }
-          .m-hero-foot-ctas { width: 100%; }
-          .m-offer { padding: 80px 24px !important; }
-          .m-offer-list { grid-template-columns: 1fr !important; }
-          .m-process { padding: 80px 24px 24px !important; }
-          .m-step { grid-template-columns: 1fr !important; gap: 16px !important; padding: 32px 0 !important; }
-          .m-step-ghost { font-size: 64px !important; right: 16px !important; }
-          .m-guarantee { padding: 80px 20px !important; }
-          .m-guarantee-body { grid-template-columns: 1fr !important; }
-          .m-guarantee-left { border-right: none !important; border-bottom: 2px solid ${C.gold} !important; padding: 36px 24px 32px !important; }
-          .m-guarantee-left .m-guarantee-rail { display: none !important; }
-          .m-guarantee-right { padding: 36px 24px 36px !important; }
-          .m-guarantee-header { padding: 10px 16px !important; font-size: 10px !important; letter-spacing: 0.16em !important; }
-          .m-guarantee-foot { padding: 10px 16px !important; }
-          .m-guarantee-row { grid-template-columns: minmax(96px, 32%) 1fr auto !important; }
-          .m-diffs { padding: 80px 24px !important; }
-          .m-diffs-grid { grid-template-columns: 1fr !important; }
-          .m-cases { padding: 80px 0 80px 24px !important; }
-          .m-cases-header { padding-right: 24px !important; }
-          .m-cases-scroller { padding-right: 24px !important; }
-          .m-case-card { width: clamp(260px, 78vw, 320px) !important; }
-          .m-final { padding: 100px 24px !important; }
-          .m-footer { padding: 0 16px 24px !important; }
-          .m-footer-bar { grid-template-columns: 1fr !important; text-align: center !important; gap: 12px !important; padding: 18px 16px !important; font-size: 11px !important; }
-          .m-footer-bar > span { text-align: center !important; }
-          .m-footer-grid { font-size: 9px !important; }
-          .m-footer-grid > div { grid-template-columns: 1fr 1fr !important; }
-          .m-footer-grid > div > div { height: 26px !important; padding: 0 8px !important; font-size: 10px !important; }
-          /* below the mobile breakpoint the 1200px comp no longer scales —
-             native mobile layout takes over */
-          #v2-canvas { width: auto !important; zoom: 1 !important; }
+          .m-hero-foot-info {
+            order: 2;
+            border: 1px solid var(--steel);
+            height: 34px;
+            padding: 0 12px !important;
+            gap: 8px !important;
+          }
+          .m-hero-foot-sep, .m-hero-foot-space { display: none !important; }
+          .m-hero-foot-ctas { order: 1; }
+          .m-hero-foot-ctas .brutal-btn:nth-child(2) { display: none !important; }
+          /* nav bar pinned at the hero bottom (after the order-3 visual) */
+          .m-nav-m { display: flex !important; order: 4; }
         }
       `}</style>
     </div>
@@ -5723,6 +6312,12 @@ export function Main() {
   return (
     <ReactLenis root options={{ lerp: 0.1, anchors: true }}>
       <LangProvider defaultLang='ES' storageKey='lang-main'>
+        {/* BootLoader is client-only (renders null on the server, so it adds
+            nothing to the SSR HTML and cannot cause a hydration mismatch). It
+            mounts the animated overlay on top of the static #boot-cover from
+            page.tsx. Kept before MainInner so its mount effect fires ahead of
+            MainInner's heavy effects (R3F canvas, video). */}
+        <BootLoader />
         <MainInner />
       </LangProvider>
     </ReactLenis>
