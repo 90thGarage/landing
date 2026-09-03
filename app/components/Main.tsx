@@ -3,7 +3,7 @@
 import { OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import 'lenis/dist/lenis.css';
-import { ReactLenis, useLenis } from 'lenis/react';
+import { useLenis } from 'lenis/react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   useCallback,
@@ -12,21 +12,24 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
 import { Vector3 } from 'three';
-import { BootLoader } from './BootLoader';
 import { BrutalButton } from './BrutalButton';
-import { CookieBanner } from './CookieBanner';
-import { PixelGridBg } from './Chrome';
-import { LeftRail, RightRail } from './HeroChrome';
-import { LangProvider, useLang, useT } from './i18n';
+import { HomeShell } from './HomeShell';
+import { SessionStatusDot } from './PixelGlyph';
+import { StatusClock } from './StatusClock';
+import { useLang, useT } from './i18n';
+import { SERVICE_PAGES } from './serviceCopy';
+import { projectTag } from './translations';
 import { mailtoHref } from './mailto';
+import { projectPath } from './projects';
+import { Overwrite, useHeroCycle } from './Overwrite';
 import { S } from './Scramble';
-import { ScrollFX } from './ScrollFX';
-import { Beep, useBeeper } from './sound';
+import { Beep } from './sound';
 
 /* Calendar glyph — reconstructed 1:1 from Figma "calendar" rects (×3) */
-function CalendarIcon({ size = 14 }: { size?: number }) {
+function CalendarGlyph({ size = 14 }: { size?: number }) {
   return (
     <svg
       width={size}
@@ -34,7 +37,7 @@ function CalendarIcon({ size = 14 }: { size?: number }) {
       viewBox='0 0 48 48'
       shapeRendering='crispEdges'
       fill='currentColor'
-      style={{ display: 'block' }}
+      style={{ display: 'block', flex: 'none' }}
     >
       <rect x='14' y='4' width='4' height='4' />
       <rect x='30' y='4' width='4' height='4' />
@@ -46,6 +49,56 @@ function CalendarIcon({ size = 14 }: { size?: number }) {
       <rect x='38' y='20' width='4' height='24' />
       <rect x='10' y='40' width='28' height='4' />
     </svg>
+  );
+}
+
+/* The same calendar with the date ticked — "the call is booked". Same frame
+   rects so only the inside changes as one glyph rolls into the other. */
+function CalendarBookedGlyph({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 48 48'
+      shapeRendering='crispEdges'
+      fill='currentColor'
+      style={{ display: 'block', flex: 'none' }}
+    >
+      <rect x='14' y='4' width='4' height='4' />
+      <rect x='30' y='4' width='4' height='4' />
+      <rect x='6' y='8' width='4' height='8' />
+      <rect x='38' y='8' width='4' height='8' />
+      <rect x='10' y='8' width='28' height='4' />
+      <rect x='6' y='16' width='36' height='4' />
+      <rect x='6' y='20' width='4' height='24' />
+      <rect x='38' y='20' width='4' height='24' />
+      <rect x='10' y='40' width='28' height='4' />
+      {/* check — down-right to the vertex, then up-right */}
+      <rect x='12' y='26' width='4' height='4' />
+      <rect x='16' y='30' width='4' height='4' />
+      <rect x='20' y='34' width='4' height='4' />
+      <rect x='24' y='30' width='4' height='4' />
+      <rect x='28' y='26' width='4' height='4' />
+      <rect x='32' y='22' width='4' height='4' />
+    </svg>
+  );
+}
+
+/* Both stacked in a mask the height of one: hovering the button rolls the
+   plain calendar up and the booked one into its place (see .cal-roll in
+   globals.css). Every BrutalButton that takes this icon gets the behaviour. */
+function CalendarIcon({ size = 14 }: { size?: number }) {
+  return (
+    <span
+      aria-hidden
+      className='cal-roll'
+      style={{ width: size, height: size }}
+    >
+      <span className='cal-roll-inner'>
+        <CalendarGlyph size={size} />
+        <CalendarBookedGlyph size={size} />
+      </span>
+    </span>
   );
 }
 
@@ -104,29 +157,270 @@ function PixelBugIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-/* Pixel arrow-outward glyph (↗) — diagonal shaft + top-right corner head.
-   Figma service-card CTA icon "arrow-outward". currentColor. */
+/* Figma "arrow-outward" (↗) — a 14x14 box holding the 10x10 stepped
+   pixel glyph centred at native size (exact path from the Figma export,
+   public/figma/Flecha1.svg). currentColor. */
 function ArrowOutwardIcon({ size = 14 }: { size?: number }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox='0 0 16 16'
+      viewBox='0 0 14 14'
       shapeRendering='crispEdges'
-      fill='currentColor'
       style={{ display: 'block' }}
     >
-      {/* head — top bar + right bar forming the ↗ corner */}
-      <rect x='5' y='4' width='7' height='2' />
-      <rect x='10' y='4' width='2' height='7' />
-      {/* diagonal shaft from bottom-left into the corner */}
-      <rect x='3' y='11' width='2' height='2' />
-      <rect x='5' y='9' width='2' height='2' />
-      <rect x='7' y='7' width='2' height='2' />
-      <rect x='9' y='5' width='2' height='2' />
+      <path
+        transform='translate(2 2)'
+        fill='currentColor'
+        d='M1.04395 9.91602H0V8.87207H1.04395V9.91602ZM9.91699 9.39453H8.87305V1.56543H8.35059V1.04395H0.521484V0H9.91699V9.39453ZM2.08789 8.87207H1.04395V7.82812H2.08789V8.87207ZM3.13184 7.8291H2.08789V6.78516H3.13184V7.8291ZM4.1748 6.78516H3.13184V5.74121H4.1748V6.78516ZM5.21973 5.74121H4.17578V4.69727H5.21973V5.74121ZM6.2627 4.69727H5.21973V3.65332H6.2627V4.69727ZM8.35059 2.60938H7.30762V3.65332H6.26367V2.60938H7.30664V1.56543H8.35059V2.60938Z'
+      />
     </svg>
   );
 }
+
+/* ── Departure-board arrow ────────────────────────────────────────
+   On hover the glyph flies out along the direction it points and an
+   identical one rises into its place, looping for as long as the pointer
+   stays — the split-flap sign the user asked for.
+
+   The exit is the interesting half. Killing the loop on mouseleave would
+   snap the arrow home from wherever it happened to be. Instead the flight
+   ALREADY IN PROGRESS is allowed to land: the incoming arrow settles
+   exactly where the outgoing one rests, so the cycle's own ease-in-out
+   decelerates it into place and standing the animation down afterwards is
+   pixel-identical. Leaving during the opening rest beat stops at once —
+   nothing has travelled yet, so there is nothing to land.
+
+   It wires itself to the control it sits inside (closest a/button), so a
+   call site only swaps the icon for this. */
+const ARROW_CYCLE_MS = 1600;
+/* fraction of the cycle the arrow sits still before taking off */
+const ARROW_REST = 0.3;
+
+function CyclingArrow({ size = 14 }: { size?: number }) {
+  const boxRef = useRef<HTMLSpanElement | null>(null);
+  const trackRef = useRef<HTMLSpanElement | null>(null);
+  const animRef = useRef<Animation | null>(null);
+
+  useEffect(() => {
+    const trigger = boxRef.current?.closest('a, button');
+    const track = trackRef.current;
+    if (!trigger || !track) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const enter = () => {
+      const running = animRef.current;
+      /* 'idle' means it was cancelled out from under us (or never started) —
+         the handle is stale, so build a fresh flight instead of reviving it */
+      if (running && running.playState !== 'idle') {
+        /* re-entered while winding down — just keep it flying */
+        running.onfinish = null;
+        running.effect?.updateTiming({ iterations: Infinity });
+        return;
+      }
+      animRef.current = track.animate(
+        [
+          { transform: 'translate(0px, 0px)' },
+          {
+            transform: 'translate(0px, 0px)',
+            offset: ARROW_REST,
+            easing: 'cubic-bezier(0.45, 0.02, 0.25, 1)',
+          },
+          { transform: `translate(${size}px, ${-size}px)` },
+        ],
+        { duration: ARROW_CYCLE_MS, iterations: Infinity },
+      );
+    };
+
+    const leave = () => {
+      const anim = animRef.current;
+      if (!anim) return;
+      const t = Number(anim.currentTime) || 0;
+      const cycle = Math.floor(t / ARROW_CYCLE_MS);
+      const stand = () => {
+        anim.cancel();
+        animRef.current = null;
+      };
+      if (cycle === 0 && t <= ARROW_REST * ARROW_CYCLE_MS) {
+        stand();
+        return;
+      }
+      anim.effect?.updateTiming({ iterations: cycle + 1 });
+      anim.onfinish = stand;
+    };
+
+    trigger.addEventListener('mouseenter', enter);
+    trigger.addEventListener('mouseleave', leave);
+    trigger.addEventListener('focus', enter);
+    trigger.addEventListener('blur', leave);
+    return () => {
+      trigger.removeEventListener('mouseenter', enter);
+      trigger.removeEventListener('mouseleave', leave);
+      trigger.removeEventListener('focus', enter);
+      trigger.removeEventListener('blur', leave);
+      animRef.current?.cancel();
+      animRef.current = null;
+    };
+  }, [size]);
+
+  return (
+    <span
+      ref={boxRef}
+      aria-hidden
+      style={{
+        position: 'relative',
+        display: 'block',
+        width: size,
+        height: size,
+        flex: 'none',
+        overflow: 'hidden',
+      }}
+    >
+      <span
+        ref={trackRef}
+        style={{ position: 'absolute', inset: 0, willChange: 'transform' }}
+      >
+        <span style={{ position: 'absolute', top: 0, left: 0 }}>
+          <ArrowOutwardIcon size={size} />
+        </span>
+        {/* the understudy, parked one travel down-left of rest */}
+        <span style={{ position: 'absolute', top: size, left: -size }}>
+          <ArrowOutwardIcon size={size} />
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/* "Why us" card icons — reconstructed from Figma "Section" 4409:9188 icon
+   layers (target/bolt/viewfinder/speech/clock/shield). Stroke/fill via
+   currentColor so color is set at the call site. */
+function IconTarget({ size = 32 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 32 32'
+      fill='currentColor'
+      style={{ display: 'block' }}
+    >
+      <path d='M8 5.33333H5.33333V8H8V5.33333Z' />
+      <path d='M10.6667 8H8V10.6667H10.6667V8Z' />
+      <path d='M26.6667 24H24V26.6667H26.6667V24Z' />
+      <path d='M24 21.3333H21.3333V24L24 24L24 21.3333Z' />
+      <path d='M8 24H5.33333V26.6667H8V24Z' />
+      <path d='M10.6667 21.3333H8V24L10.6667 24V21.3333Z' />
+      <path d='M26.6667 5.33333H24V8H26.6667V5.33333Z' />
+      <path d='M24 8H21.3333V10.6667H24L24 8Z' />
+      <path
+        fillRule='evenodd'
+        clipRule='evenodd'
+        d='M17.3333 0H14.6667V14.6667H0V17.3333H14.6667V32H17.3333V17.3333H32V14.6667H17.3333V0Z'
+      />
+    </svg>
+  );
+}
+
+function IconBolt({ size = 28 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='currentColor'
+      style={{ display: 'block' }}
+    >
+      <path d='M13 1 4 14h6l-1 9 10-14h-6l1-8z' />
+    </svg>
+  );
+}
+
+function IconViewfinder({ size = 32 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 32 32'
+      fill='currentColor'
+      style={{ display: 'block' }}
+    >
+      <path
+        fillRule='evenodd'
+        clipRule='evenodd'
+        d='M1.3335 1.33325H30.6668V30.6666H1.3335V1.33325ZM1.3335 3.99992H28.0002V27.9999H4.00016V3.99992H1.3335Z'
+      />
+      <path
+        fillRule='evenodd'
+        clipRule='evenodd'
+        d='M8 8H24V24H8V8ZM8 10.6667H21.3333V21.3333H10.6667V10.6667H8Z'
+      />
+      <path d='M17.3332 14.6667H14.6665V17.3334H17.3332V14.6667Z' />
+    </svg>
+  );
+}
+
+function IconSpeechDots({ size = 28 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke='currentColor'
+      strokeWidth={1.6}
+      style={{ display: 'block' }}
+    >
+      <rect x='2.5' y='3' width='19' height='14.5' />
+      <path d='M6.5 17.5v4.3l5.2-4.3' fill='currentColor' stroke='none' />
+      <rect x='7' y='9.2' width='2' height='2' fill='currentColor' stroke='none' />
+      <rect x='11' y='9.2' width='2' height='2' fill='currentColor' stroke='none' />
+      <rect x='15' y='9.2' width='2' height='2' fill='currentColor' stroke='none' />
+    </svg>
+  );
+}
+
+function IconClock({ size = 28 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke='currentColor'
+      strokeWidth={1.6}
+      style={{ display: 'block' }}
+    >
+      <rect x='2.8' y='2.8' width='18.4' height='18.4' />
+      <path d='M12 7v5.5h4.5' />
+    </svg>
+  );
+}
+
+function IconShield({ size = 28 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='currentColor'
+      style={{ display: 'block' }}
+    >
+      <path d='M12 1 21 5.5v7.2L12 23 3 12.7V5.5z' />
+    </svg>
+  );
+}
+
+const WHY_US_ICONS: Record<
+  WhyUsCard['icon'],
+  (props: { size?: number }) => React.JSX.Element
+> = {
+  target: IconTarget,
+  bolt: IconBolt,
+  viewfinder: IconViewfinder,
+  speech: IconSpeechDots,
+  clock: IconClock,
+  shield: IconShield,
+};
 
 /* ──────────────────────────────────────────────────────────────────
    Tokens (used inline — design system only, no hard-coded variants)
@@ -149,15 +443,40 @@ const C = {
   white40: 'rgba(233,230,212,0.4)',
   white32: 'rgba(233,230,212,0.32)',
   white20: 'rgba(233,230,212,0.2)',
+  white16: 'rgba(233,230,212,0.16)',
   white12: 'rgba(233,230,212,0.12)',
   white08: 'rgba(233,230,212,0.08)',
 };
+
+
+export interface HeroSectionConfig {
+  breadcrumb: string;
+  titleLines: string[];
+  offerLabel: string;
+  offerParagraphs: string[];
+  offerButtonLabel: string;
+  offerButtonHref: string;
+  /* Multiplies the headline size at every breakpoint. Longer copy needs
+     a value < 1 so the hero still fits one viewport. Defaults to 1. */
+  titleScale?: number;
+}
+
+interface ServiceHeroProps {
+  beep: Beep;
+  config: HeroSectionConfig;
+}
 
 /* ──────────────────────────────────────────────────────────────────
    02 — HERO
    ────────────────────────────────────────────────────────────────── */
 function Hero({ beep }: { beep: Beep }) {
   const t = useT();
+  /* Copy states the hero cycles through (WE BUILD ⇄ WE SOLVE + the three
+     claims under it). The observer sits on .m-hero-inner — the block that
+     actually animates — so the loop idles once it scrolls past. */
+  const innerRef = useRef<HTMLDivElement | null>(null);
+  const cycle = t.hero.cycle;
+  const state = cycle[useHeroCycle(cycle.length, innerRef)];
 
   const rule = '1px solid var(--steel)';
   // Figma header-strip text: Geist Mono 8px / 600 / −0.48px tracking
@@ -175,7 +494,8 @@ function Hero({ beep }: { beep: Beep }) {
       className='m-hero'
       style={{
         position: 'relative',
-        padding: '12px 64px 20px',
+        width: '100%',
+        padding: '12px var(--page-right) 20px var(--page-left)',
         background: C.night,
         color: C.oldWhite,
         display: 'flex',
@@ -201,6 +521,7 @@ function Hero({ beep }: { beep: Beep }) {
       />
 
       <div
+        ref={innerRef}
         className='m-hero-inner'
         style={{
           position: 'relative',
@@ -236,40 +557,44 @@ function Hero({ beep }: { beep: Beep }) {
             </span>
           </span>
           <span className='m-hero-meta-mid'>
-            <S value={t.hero.assumption} />
+            <S value={t.hero.since} />
           </span>
           <span className='m-hero-meta-mid'>
-            <S value={t.hero.location} />
+            <StatusClock location='studio' />
           </span>
           <span
+            className='m-hero-meta-visitor'
             style={{
               display: 'inline-flex',
               alignItems: 'center',
+              minWidth: 0,
               gap: 8,
               whiteSpace: 'nowrap',
             }}
           >
-            <span
-              className='blink-dot'
-              style={{
-                width: 6,
-                height: 6,
-                background: C.apple,
-                display: 'inline-block',
-              }}
-            />
-            <S value={t.hero.sessionRecorded} />
+            <span className='blink-dot' style={{ color: C.apple }}>
+              <SessionStatusDot size={8} />
+            </span>
+            <StatusClock location='visitor' />
           </span>
         </div>
 
         {/* ── Giant wordmark — WE [logo] BUILD ── */}
         <h1
           className='m-hero-wordmark'
+          lang='en'
           data-reveal-hero
           style={{
             fontFamily: 'var(--font-display)',
             fontWeight: 700,
-            fontSize: 232,
+            /* The wordmark's whole job is to span the line edge to edge, so
+               it is the one element that must track the canvas width instead
+               of sitting at a fixed design size — otherwise a wider comp just
+               opens huge holes between WE / logo / BUILD. 232px over the
+               1136-64-12 design content box = 0.21887 of it; keep that ratio
+               at any canvas width. Mobile overrides this with its own clamp. */
+            fontSize:
+              'calc((100vw / var(--comp-zoom, 1) - 76px) * 0.21887)',
             lineHeight: 0.82,
             letterSpacing: '-0.04em',
             textTransform: 'uppercase',
@@ -280,7 +605,7 @@ function Hero({ beep }: { beep: Beep }) {
             gap: '0.05em',
           }}
         >
-          <span>WE</span>
+          {t.hero.wordPrefix && <span>{t.hero.wordPrefix}</span>}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src='/hero/logo-90th.svg'
@@ -293,7 +618,20 @@ function Hero({ beep }: { beep: Beep }) {
               display: 'block',
             }}
           />
-          <span>BUILD</span>
+          {/* The ghosts (one per state, stacked in one grid cell) hold the
+              box at the widest word so the 90th logo never shifts while the
+              word is being overwritten; the live word is an overlay and
+              never touches layout. */}
+          <span className='m-hero-word'>
+            {cycle.map((c) => (
+              <span key={c.word} aria-hidden className='m-hero-word-ghost'>
+                {c.word}
+              </span>
+            ))}
+            <span className='m-hero-word-live'>
+              <Overwrite value={state.word} stepMs={68} />
+            </span>
+          </span>
         </h1>
 
         {/* ── Mid bar — claims ── */}
@@ -305,9 +643,9 @@ function Hero({ beep }: { beep: Beep }) {
             fontSize: 10,
             fontWeight: 500,
             letterSpacing: 0,
-            display: 'flex',
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr 1fr',
             alignItems: 'center',
-            justifyContent: 'space-between',
             gap: 24,
             padding: '16px 0',
             borderTop: rule,
@@ -315,18 +653,18 @@ function Hero({ beep }: { beep: Beep }) {
             color: C.oldWhite,
           }}
         >
-          <span
-            style={{ display: 'inline-flex', gap: 28, whiteSpace: 'nowrap' }}
-          >
-            <span>
-              <S value={t.hero.nav14days} />
-            </span>
-            <span>
-              <S value={t.hero.navCustomStack} />
-            </span>
-          </span>
+          {/* Fixed thirds (not space-between) so the middle claim stays
+              centred even though the copy changes length between states.
+              Each line starts a beat after the one before it — the block
+              caret sweeps down the hero instead of firing all at once. */}
           <span style={{ whiteSpace: 'nowrap' }}>
-            <S value={t.hero.navDesign} />
+            <Overwrite value={state.left} delayMs={120} />
+          </span>
+          <span style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
+            <Overwrite value={state.mid} delayMs={180} />
+          </span>
+          <span style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+            <Overwrite value={state.right} delayMs={240} />
           </span>
         </div>
 
@@ -402,9 +740,12 @@ function Hero({ beep }: { beep: Beep }) {
         style={{
           position: 'absolute',
           top: 0,
-          left: 64,
-          right: 64,
-          height: 'calc(1200px * 100svh / 100vw)',
+          left: 'var(--page-left)',
+          right: 'var(--page-right)',
+          // one screen tall in DESIGN px — the canvas zoom is no longer
+          // 100vw/canvas, so derive it from --comp-zoom (same value as the
+          // old formula whenever the comp still fills the width)
+          height: 'var(--page-screen-h)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'flex-end',
@@ -460,7 +801,7 @@ function Hero({ beep }: { beep: Beep }) {
             style={{ display: 'inline-flex', gap: 10, flexWrap: 'wrap' }}
           >
             <BrutalButton
-              href='#contacto'
+              href='/web'
               size='sm'
               icon={<CalendarIcon />}
               onMouseEnter={() => beep('hover')}
@@ -469,7 +810,7 @@ function Hero({ beep }: { beep: Beep }) {
               <S value={t.hero.cta1} />
             </BrutalButton>
             <BrutalButton
-              href='#proceso'
+              href='/web#proceso'
               size='sm'
               icon={<ArrowRightIcon />}
               onMouseEnter={() => beep('hover')}
@@ -481,201 +822,375 @@ function Hero({ beep }: { beep: Beep }) {
         </div>
       </div>
 
-      <MobileNavBar beep={beep} />
     </section>
   );
 }
 
-/* ── Mobile Nav Bar — Figma mobile "Nav Bar" (375x78, hero bottom):
-   [Menu ☰][logo] ............ [start a project]. Hidden on desktop (the
-   side rails cover nav there); shown ≤760px via the MainInner stylesheet.
-   Menu toggles a dropdown with the same section anchors as the left rail. */
-function MobileNavBar({ beep }: { beep: Beep }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const box: React.CSSProperties = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 8,
-    height: 38,
-    padding: '0 16px',
-    border: '1px solid var(--steel)',
-    background: 'rgba(31,31,27,0.64)',
-    color: C.oldWhite,
-    fontFamily: 'var(--font-mono)',
-    fontWeight: 500,
-    fontSize: 12,
-    textDecoration: 'none',
-    cursor: 'pointer',
-  };
-  const links = [
-    { href: '#services', label: t.landing.rail.whatWeDo },
-    { href: '#trabajo', label: t.landing.rail.ourWork },
-    { href: '#trusted-by', label: t.landing.rail.partnerships },
-    { href: '#process', label: t.landing.rail.howWeWork },
-  ];
+function ServiceHeroTechnicalStrip() {
   return (
-    <nav
-      className='m-nav-m'
-      aria-label='90th'
-      style={{
-        display: 'none',
-        position: 'relative',
-        zIndex: 4,
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-        padding: '20px 0',
-        marginTop: 'auto',
-      }}
-    >
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 0 }}>
-        <button
-          type='button'
-          aria-expanded={open}
-          onClick={() => {
-            beep('click');
-            setOpen((v) => !v);
-          }}
-          style={box}
-        >
-          {/* hamburger — 3 pixel bars (Figma "menu" 18x18) */}
-          <svg
-            width={16}
-            height={16}
-            viewBox='0 0 16 16'
-            shapeRendering='crispEdges'
-            fill='currentColor'
-            style={{ display: 'block' }}
-          >
-            <rect x='1' y='4' width='14' height='2' />
-            <rect x='1' y='7' width='14' height='2' />
-            <rect x='1' y='10' width='14' height='2' />
-          </svg>
-          Menu
-        </button>
-        <a
-          href='#top'
-          onClick={() => beep('click')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            height: 38,
-            padding: '0 12px',
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src='/logos/logo-white.svg'
-            alt='90th'
-            style={{ width: 87, height: 'auto', display: 'block' }}
-          />
-        </a>
+    <div className='m-service-hero-technical' aria-hidden>
+      <div className='m-service-hero-technical-row'>
+        <span>0.045315</span>
+        <span>87849-5022</span>
+        <span>90TH.TECH</span>
+        <span>25,490</span>
+        <span>90TH GARAGE</span>
       </div>
-      <a
-        href='#contacto'
-        onClick={() => beep('click')}
-        style={{
-          ...box,
-          fontSize: 10,
-          fontWeight: 600,
-        }}
-      >
-        {t.landing.rail.startProject}
-      </a>
+      <div className='m-service-hero-technical-cells'>
+        <span>0.045315</span>
+        <span>47340</span>
+        <span>375</span>
+        <span>978-0-7960-1823-6</span>
+        <span>M</span>
+        <span>00</span>
+      </div>
+    </div>
+  );
+}
 
-      {/* dropdown — section anchors, mirrors the desktop left rail */}
-      {open && (
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '100%',
-            left: 0,
-            right: 0,
-            marginBottom: 4,
-            border: '1px solid var(--steel)',
-            background: 'rgba(31,31,27,0.94)',
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
-          {links.map((l, i) => (
-            <a
-              key={l.href}
-              href={l.href}
-              onClick={() => {
-                beep('click');
-                setOpen(false);
-              }}
-              style={{
-                padding: '12px 16px',
-                borderTop: i > 0 ? '1px solid var(--steel)' : 'none',
-                color: C.oldWhite,
-                fontFamily: 'var(--font-mono)',
-                fontWeight: 500,
-                fontSize: 12,
-                textTransform: 'uppercase',
-                textDecoration: 'none',
-              }}
-            >
-              {l.label}
-            </a>
-          ))}
+function ServiceHero({ beep, config }: ServiceHeroProps) {
+  const t = useT();
+  return (
+    <section
+      id='top'
+      className='m-service-hero'
+      style={
+        config.titleScale
+          ? ({
+              '--hero-title-scale': String(config.titleScale),
+            } as React.CSSProperties)
+          : undefined
+      }
+    >
+      <div className='m-service-hero-inner'>
+        <div className='m-service-hero-meta'>
+          <div className='m-service-hero-breadcrumb'>
+            <span>{config.breadcrumb}</span>
+            <span className='m-service-hero-command'>
+              {t.common.serviceCommand}
+            </span>
+          </div>
+          <span className='m-service-hero-since'>
+            {t.hero.since}
+          </span>
+          <span className='m-service-hero-location'>
+            <StatusClock location='studio' />
+          </span>
+          <span className='m-service-hero-session'>
+            <SessionStatusDot size={8} /> <StatusClock location='visitor' />
+          </span>
         </div>
-      )}
-    </nav>
+
+        <div className='m-service-hero-body'>
+          <h1 className='m-service-hero-title' data-reveal-hero>
+            {config.titleLines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </h1>
+
+          <div className='m-service-hero-offer'>
+            <div className='m-service-hero-offer-label'>
+              <span>/01</span>
+              <strong>{config.offerLabel}</strong>
+            </div>
+            <div className='m-service-hero-offer-copy'>
+              <div>
+                {config.offerParagraphs.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
+              <a
+                href={config.offerButtonHref}
+                onMouseEnter={() => beep('hover')}
+                onClick={() => beep('click')}
+              >
+                {config.offerButtonLabel}
+              </a>
+            </div>
+          </div>
+
+          <ServiceHeroTechnicalStrip />
+        </div>
+      </div>
+
+      <style>{`
+        .m-service-hero {
+          position: relative;
+          display: flex;
+          width: 100%;
+          height: var(--page-screen-h);
+          flex-direction: column;
+          padding: 12px var(--page-right) 0 var(--page-left);
+          overflow: hidden;
+          background-color: ${C.night};
+          background-image:
+            linear-gradient(rgba(31,31,27,0.22), rgba(31,31,27,0.44)),
+            url(/services/service-hero-bg.png);
+          background-position: center top;
+          background-repeat: no-repeat;
+          /* was a fixed 1200x730 block — it left bare night at the bottom
+             as soon as the box stopped being exactly that size */
+          background-size: auto, cover;
+          color: ${C.white88};
+          box-sizing: border-box;
+        }
+        .m-service-hero-inner {
+          position: relative;
+          z-index: 2;
+          display: grid;
+          min-height: 0;
+          flex: 1;
+          grid-template-rows: 24px minmax(0, 1fr);
+          gap: 48px;
+        }
+        .m-service-hero-meta {
+          display: grid;
+          height: 24px;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          align-items: center;
+          border-top: 1px solid ${C.steel};
+          border-bottom: 1px solid ${C.steel};
+          color: ${C.white48};
+          font-family: var(--font-mono);
+          font-size: 8px;
+          font-weight: 600;
+          line-height: 0.8;
+          letter-spacing: -0.06em;
+          text-transform: uppercase;
+          white-space: nowrap;
+        }
+        .m-service-hero-breadcrumb {
+          display: flex;
+          min-width: 0;
+          gap: 8px;
+        }
+        .m-service-hero-breadcrumb > span:first-child { color: ${C.white88}; }
+        .m-service-hero-since,
+        .m-service-hero-location { text-align: center; }
+        .m-service-hero-session {
+          display: flex;
+          min-width: 0;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 4px;
+        }
+        .m-service-hero-session svg {
+          flex-shrink: 0;
+          color: ${C.apple};
+          animation: m-pulse 1.4s steps(1, end) infinite;
+        }
+        .m-service-hero-body {
+          display: flex;
+          min-height: 0;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        .m-service-hero-title {
+          display: flex;
+          width: 100%;
+          flex-direction: column;
+          margin: 0;
+          color: ${C.white88};
+          font-family: var(--font-display);
+          font-size: calc(128px * var(--hero-title-scale, 1));
+          font-weight: 600;
+          line-height: 0.8;
+          letter-spacing: -0.02em;
+          text-transform: uppercase;
+        }
+        .m-service-hero-title span { display: block; }
+        .m-service-hero-offer {
+          display: grid;
+          width: 100%;
+          grid-template-columns: 350px 350px minmax(0, 1fr);
+          border-top: 1px solid ${C.steelDark};
+          border-bottom: 1px solid ${C.steelDark};
+        }
+        .m-service-hero-offer-label {
+          display: flex;
+          height: 196px;
+          align-items: flex-start;
+          gap: 8px;
+          padding-top: 16px;
+          font-family: var(--font-mono);
+          font-size: 10px;
+          line-height: 1;
+          text-transform: uppercase;
+        }
+        .m-service-hero-offer-label span { color: ${C.white48}; }
+        .m-service-hero-offer-label strong {
+          color: ${C.white88};
+          font-weight: 500;
+        }
+        .m-service-hero-offer-copy {
+          display: flex;
+          min-height: 196px;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 32px;
+          padding: 16px;
+          border-left: 1px solid ${C.steelDark};
+          font-family: var(--font-mono);
+        }
+        .m-service-hero-offer-copy > div {
+          width: 272px;
+          font-size: 12px;
+          line-height: 1.2;
+        }
+        .m-service-hero-offer-copy p { margin: 0 0 14px; }
+        .m-service-hero-offer-copy p:last-child { margin-bottom: 0; }
+        .m-service-hero-offer-copy a {
+          display: inline-flex;
+          height: 34px;
+          align-items: center;
+          justify-content: center;
+          padding: 0 22px;
+          background: ${C.gold};
+          color: ${C.night};
+          font-family: var(--font-mono);
+          font-size: 14px;
+          font-weight: 500;
+          line-height: 1;
+          text-decoration: none;
+          text-transform: uppercase;
+          transition: background 120ms steps(2);
+        }
+        .m-service-hero-offer-copy a:hover { background: ${C.apple}; }
+        .m-service-hero-technical {
+          width: 100%;
+          height: 36px;
+          flex: none;
+          color: ${C.steelDark};
+          font-family: var(--font-mono);
+          font-size: 6px;
+          font-weight: 600;
+          line-height: 0.8;
+          letter-spacing: -0.06em;
+          text-transform: uppercase;
+        }
+        .m-service-hero-technical-row,
+        .m-service-hero-technical-cells {
+          display: grid;
+          height: 18px;
+          align-items: center;
+          border-bottom: 1px solid ${C.steelDark};
+        }
+        .m-service-hero-technical-row {
+          grid-template-columns: repeat(5, 1fr);
+          justify-items: center;
+          padding: 0 8px;
+        }
+        .m-service-hero-technical-row span:first-child { justify-self: start; }
+        .m-service-hero-technical-row span:last-child { justify-self: end; }
+        .m-service-hero-technical-cells {
+          grid-template-columns: 2.1fr 0.55fr 0.55fr 1.45fr 0.3fr 3.25fr;
+        }
+        .m-service-hero-technical-cells span {
+          display: flex;
+          height: 100%;
+          align-items: center;
+          justify-content: center;
+          border-right: 1px solid ${C.steelDark};
+        }
+        .m-service-hero-technical-cells span:last-child { border-right: 0; }
+
+        @media (max-width: 760px) {
+          .m-service-hero {
+            width: auto;
+            height: 100svh;
+            padding: 24px 16px 0;
+            background-position: center top;
+            background-size: auto 100%;
+          }
+          .m-service-hero-inner {
+            gap: 24px;
+          }
+          .m-service-hero-meta {
+            grid-template-columns: 1fr auto;
+            font-size: 8px;
+          }
+          .m-service-hero-command,
+          .m-service-hero-since,
+          .m-service-hero-location { display: none; }
+
+          .m-service-hero-body {
+            gap: 20px;
+            justify-content: flex-start;
+          }
+          .m-service-hero-title {
+            font-size: calc(clamp(48px, 13.9vw, 76px) * var(--hero-title-scale, 1));
+            line-height: 0.9;
+            letter-spacing: -0.05em;
+          }
+          .m-service-hero-offer {
+            display: block;
+            margin-top: auto;
+          }
+          .m-service-hero-offer-label {
+            width: 100%;
+            height: 44px;
+            padding: 16px 0;
+          }
+          .m-service-hero-offer-copy {
+            min-height: 0;
+            gap: 20px;
+            padding: 16px 0;
+            border-top: 1px solid ${C.steelDark};
+            border-left: 0;
+          }
+          .m-service-hero-offer-copy > div {
+            width: min(100%, 343px);
+            font-size: 12px;
+          }
+          .m-service-hero-offer-copy a {
+            height: 34px;
+            font-size: 12px;
+          }
+        }
+        @media (max-width: 760px) and (max-height: 700px) {
+          .m-service-hero { padding-top: 16px; }
+          .m-service-hero-inner { gap: 12px; }
+          .m-service-hero-body { gap: 10px; }
+          .m-service-hero-title {
+            font-size: calc(44px * var(--hero-title-scale, 1));
+          }
+          .m-service-hero-offer-label { height: 32px; padding: 11px 0; }
+          .m-service-hero-offer-copy { gap: 10px; padding: 10px 0; }
+          .m-service-hero-offer-copy > div { font-size: 10px; }
+          .m-service-hero-offer-copy p { margin-bottom: 6px; }
+          .m-service-hero-offer-copy a { height: 30px; font-size: 10px; }
+        }
+      `}</style>
+    </section>
   );
 }
 
 /* ──────────────────────────────────────────────────────────────────
    04 — THE OFFER
    ────────────────────────────────────────────────────────────────── */
-/* Figma "Container" (4409:3351) — services section "THREE TRACKS, ONE TEAM".
+/* Figma "Container" (4409:3351) — services section "TWO TRACKS, ONE TEAM".
    Rebuilt 1:1 on the 1200px comp (absolute coords = Figma x, y−1267). The
-   three dithered visuals live in /public/services (export pending). */
+   dithered visuals live in /public/services. Everything downstream (the
+   stacking pins, the section height, the rail) is derived from CARD_TOP, so
+   adding or removing a track only means editing this list and that array. */
 const SERVICES = [
   {
     num: '/01',
+    href: '/web',
     tagNum: '.01',
-    tag: 'live / web',
-    title: 'Web development',
-    desc: 'Marketing sites, e-commerce, landing pages, migrations. From scratch or rescuing a Webflow that aged badly. Performance-budgeted, accessible, on-brand.',
-    price: 'From USD 1,000',
-    meta: 'Weekly Code / framer',
     stroke: C.steel,
     visual: { type: 'img' as const, src: '/services/web.png', w: 362, h: 362 },
   },
   {
     num: '/02',
+    href: '/producto',
     tagNum: '.02',
-    tag: 'live / product',
-    title: 'Product design\n+ engineering',
-    desc: "Lovable MVPs and v2s. We pair design and engineering in tight loops — Friday demos to real users, Monday we kill what didn't earn its place.",
-    price: 'From USD 8,000 / MO',
-    meta: 'Weekly ships',
     stroke: C.steelDark,
     visual: {
       type: 'img' as const,
       src: '/services/product.png',
       w: 426,
       h: 426,
-    },
-  },
-  {
-    num: '/03',
-    tagNum: '.03',
-    tag: 'live / partnership',
-    title: 'Agency partnerships',
-    desc: "The dev team your agency doesn't have. We embed white-label for 8+ weeks, ship the engineering your strategists promised, and disappear when you don't need us.",
-    price: 'From USD 6,000 / MO',
-    meta: 'Embed for 8+ weeks',
-    stroke: C.steel,
-    visual: {
-      type: 'img' as const,
-      src: '/services/partnership.png',
-      w: 707,
-      h: 426,
-      fullBleed: true,
     },
   },
 ];
@@ -693,53 +1208,66 @@ function Services() {
     const section = sectionRef.current;
     if (!section) return;
     const rect = section.getBoundingClientRect();
-    const zoom = rect.width / 1200 || 1;
+    // Rendered width / layout width = the #site-canvas zoom, measured rather
+    // than assumed: the comp is fluid, so the section is no longer 1200
+    // design px wide and `rect.width / 1200` was reading ~19% too high.
+    const zoom = rect.width / (section.offsetWidth || 1) || 1;
     // below 760 the comp re-flows natively (no zoom) → pin transforms off
     const mobile = window.innerWidth < 760;
 
     // constants (comp px)
     const HEADER_Y = 24; // header band Y in the section
-    const CARD_TOP = [272, 697, 1122]; // each card Y in the section
+    const CARD_TOP = [272, 697]; // each card Y in the section
 
-    // ── stacking: pin the header + each card at the top (sticky line = 0) as
-    //    they scroll up; later cards (DOM order) paint over earlier ones ──
+    // ── stacking ──
+    // Everything freezes the moment the HEADER lands at the top of the
+    // viewport — not when each card individually reaches it. From that point
+    // the header sits at 0 and card 1 sits right below it, fully visible,
+    // while the last card keeps scrolling naturally until it lands exactly on
+    // card 1 and covers it. Then the whole stack releases together.
     const sectionTopComp = rect.top / zoom;
-    // release point: when the last card reaches the top, every pinned element
-    // freezes its pin and the whole stack (header + cards) scrolls up together.
+    const scrolled = -sectionTopComp;
+    // how far past the top of the section the header pin begins
+    const pin = Math.max(0, scrolled - HEADER_Y);
     const RELEASE = CARD_TOP[CARD_TOP.length - 1];
+    // travel shared by the header and every pinned card — when it is used up
+    // the last card has arrived and everything scrolls away as one block
+    const STACK_TRAVEL = RELEASE - CARD_TOP[0];
+
     const header = headerRef.current;
     if (header) {
-      const cap = RELEASE - HEADER_Y;
-      const ty = mobile
-        ? 0
-        : Math.max(0, Math.min(cap, -sectionTopComp - HEADER_Y));
+      const ty = mobile ? 0 : Math.min(STACK_TRAVEL, pin);
       header.style.transform = `translate3d(0,${ty}px,0)`;
     }
     cardRefs.current.forEach((card, i) => {
       if (!card) return;
-      // Pin each card at the top, capped at the last card's offset (= RELEASE).
-      // The last card's cap is 0 → it never pins (scrolls naturally, on top).
+      // Sharing `pin` with the header is what parks the card at its own
+      // offset below it (CARD_TOP[i] − HEADER_Y on screen) instead of at 0.
+      // The last card's cap is 0 → it never pins: it scrolls naturally and
+      // lands on the one before it exactly as that one releases.
       const cap = RELEASE - CARD_TOP[i];
-      const ty = mobile
-        ? 0
-        : Math.max(0, Math.min(cap, -sectionTopComp - CARD_TOP[i]));
+      const ty = mobile ? 0 : Math.max(0, Math.min(cap, pin));
       card.style.transform = `translate3d(0,${ty}px,0)`;
     });
 
-    // ── book-a-call: sticky-bottom with a range. It starts at card 1's
-    //    bottom-left (base top:611), sticks to the VIEWPORT bottom-left while
-    //    scrolling, and when the last card arrives it rests at the LAST card's
-    //    bottom-left and scrolls up with it (span = last − first card offset). ──
+    // ── book-a-call: rides the BOTTOM of the viewport, but never below the
+    //    bottom of the card stack. Whichever of the two lines is higher wins,
+    //    so it sits on the viewport floor while the cards are pinned and, the
+    //    moment the stack starts climbing past it, it goes up with the cards
+    //    instead of sliding out of the section over the footer. ──
     const cta = ctaRef.current;
     if (cta) {
-      const GAP = 24; // px above the viewport bottom
+      const GAP = 24; // air under the block — same inset the cards use
       const H = 63; // block height
-      const bottomY = window.innerHeight / zoom - GAP - H; // viewport stick line
-      const startY = 611; // card 1's bottom-left (= base top)
-      const span = CARD_TOP[CARD_TOP.length - 1] - CARD_TOP[0]; // → last card BL
-      const cty = mobile
-        ? 0
-        : Math.max(0, Math.min(span, bottomY - sectionTopComp - startY));
+      const startY = 611; // its base top in the section
+      const lastCard = cardRefs.current[cardRefs.current.length - 1];
+      // measured, so it follows the card height instead of duplicating it
+      const stackBottom =
+        CARD_TOP[CARD_TOP.length - 1] + (lastCard?.offsetHeight ?? 426);
+      const viewportLine = window.innerHeight / zoom - GAP - H;
+      const stackLine = stackBottom - GAP - H - scrolled;
+      const screenY = Math.min(viewportLine, stackLine);
+      const cty = mobile ? 0 : Math.max(0, screenY - startY + scrolled);
       cta.style.transform = `translate3d(0,${cty}px,0)`;
     }
   }, []);
@@ -794,10 +1322,10 @@ function Services() {
           marginBottom: 8,
         }}
       >
-        {'Something on\nyour mind?'}
+        {t.landing.services.bookNote}
       </div>
       <BrutalButton href='#contacto' size='sm' icon={<CalendarIcon />}>
-        Book a call
+        {t.landing.services.bookCta}
       </BrutalButton>
     </>
   );
@@ -809,10 +1337,10 @@ function Services() {
       className='m-services'
       style={{
         position: 'relative',
-        width: 1200,
-        // Último card termina en 1548. Figma deja 226px de aire; nosotros
-        // dejamos ~72px de aire antes del Footer.
-        height: 1620,
+        width: '100%',
+        // Último card (top 697) termina en 1123. Dejamos los mismos ~72px
+        // de aire antes del Footer.
+        height: 1195,
         color: C.oldWhite,
       }}
     >
@@ -822,9 +1350,9 @@ function Services() {
         className='m-svc-header'
         style={{
           position: 'absolute',
-          left: 64,
+          left: 'var(--page-left)',
+          right: 'var(--page-right)',
           top: 24,
-          width: 1072,
           height: 200,
           borderTop: `1px solid ${C.steelDark}`,
           borderBottom: `1px solid ${C.steelDark}`,
@@ -903,9 +1431,9 @@ function Services() {
         className='m-svc-stack'
         style={{
           position: 'absolute',
-          left: 64,
+          left: 'var(--page-left)',
+          right: 'calc(var(--page-right) + 30px)',
           top: 272,
-          width: 1042,
           zIndex: 6,
         }}
       >
@@ -919,7 +1447,7 @@ function Services() {
             style={{
               position: 'relative',
               display: 'flex',
-              width: 1042,
+              width: '100%',
               height: 426,
               // frosted glass: semi-transparent + blur the backdrop (the
               // previous stacked card + texture show through, blurred)
@@ -1081,50 +1609,23 @@ function Services() {
                 >
                   {t.landing.services.items[i].desc}
                 </p>
-                <div style={{ marginTop: 32, display: 'flex' }}>
-                  <span
-                    style={{
-                      height: 18,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      padding: '0 8px',
-                      background: C.white88,
-                      ...mono(10, C.night64),
-                    }}
-                  >
-                    {t.landing.services.items[i].price}
-                  </span>
-                  <span
-                    style={{
-                      height: 18,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      padding: '0 8px',
-                      background: C.tagBg,
-                      ...mono(10, C.white88),
-                    }}
-                  >
-                    {t.landing.services.items[i].meta}
-                  </span>
-                </div>
                 <a
-                  href='#contacto'
+                  href={s.href}
                   className='m-svc-cta'
                   style={{
                     marginTop: 32,
-                    width: 152,
                     height: 30,
                     display: 'inline-flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '0 16px',
+                    gap: 8,
+                    padding: '0 12px 0 16px',
                     background: C.gold,
                     textDecoration: 'none',
                     ...mono(10, C.night),
                   }}
                 >
                   <span>{t.landing.services.cta}</span>
-                  <ArrowOutwardIcon size={14} />
+                  <CyclingArrow size={14} />
                 </a>
               </div>
             </div>
@@ -1141,10 +1642,14 @@ function Services() {
         className='m-svc-rail'
         style={{
           position: 'absolute',
-          left: 1106,
+          // sat at the old comp's right edge (1106 + 30 = 1136). Anchored to
+          // the right gutter now, so it stays glued to the card stack — whose
+          // right inset is exactly this rail plus that gutter.
+          right: 'var(--page-right)',
           top: 272,
           width: 30,
-          height: 1278,
+          // first card top (272) → last card bottom (697 + 426)
+          height: 851,
           display: 'block',
           pointerEvents: 'none',
           // por encima del header sticky (z:5) para que el border-bottom de
@@ -1216,6 +1721,1178 @@ function Services() {
             padding: 72px 16px 24px;
           }
           .m-svc-rail, .m-svc-bookacall { display: none !important; }
+        }
+      `}</style>
+    </section>
+  );
+}
+
+export interface ServiceOverviewItem {
+  number: string;
+  text: string;
+}
+
+export interface ServiceOverviewConfig {
+  titleLines: string[];
+  description: string;
+  items: ServiceOverviewItem[];
+}
+
+interface ServiceOverviewProps {
+  config: ServiceOverviewConfig;
+}
+
+function ServiceOverview({ config }: ServiceOverviewProps) {
+  return (
+    <section id='services' className='m-service-overview'>
+      <div className='m-service-overview-inner'>
+        <div className='m-service-overview-copy' data-reveal>
+          <h2>
+            {config.titleLines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </h2>
+          <p>{config.description}</p>
+        </div>
+
+        <div className='m-service-overview-grid'>
+          {config.items.map((item) => (
+            <article key={item.number} className='m-service-overview-card'>
+              <span>{item.number}</span>
+              <p>{item.text}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <style>{`
+        .m-service-overview {
+          width: 100%;
+          min-height: 528px;
+          padding: 0 var(--page-right) 0 var(--page-left);
+          background: transparent;
+          color: ${C.white88};
+          box-sizing: border-box;
+        }
+        .m-service-overview-inner {
+          display: grid;
+          min-height: 528px;
+          grid-template-columns: 392px minmax(0, 1fr);
+          gap: 24px;
+          padding: 24px 0 80px;
+          border-top: 1px solid ${C.steelDark};
+          border-bottom: 1px solid ${C.steelDark};
+          box-sizing: border-box;
+        }
+        .m-service-overview-copy {
+          display: flex;
+          flex-direction: column;
+          gap: 24px;
+        }
+        .m-service-overview-copy h2 {
+          display: flex;
+          flex-direction: column;
+          margin: 0;
+          font-family: var(--font-display);
+          font-size: 48px;
+          font-weight: 600;
+          line-height: 0.8;
+          letter-spacing: -0.06em;
+          text-transform: uppercase;
+        }
+        .m-service-overview-copy h2 span { display: block; }
+        .m-service-overview-copy > p {
+          width: 392px;
+          margin: 0;
+          font-family: var(--font-mono);
+          font-size: 16px;
+          font-weight: 400;
+          line-height: 1.2;
+        }
+        .m-service-overview-grid {
+          display: grid;
+          height: 424px;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-rows: repeat(2, 208px);
+          gap: 8px;
+        }
+        .m-service-overview-card {
+          display: flex;
+          min-width: 0;
+          flex-direction: column;
+          gap: 16px;
+          padding: 16px;
+          border: 1px solid ${C.steelDark};
+          background: ${C.night64};
+          backdrop-filter: blur(16px);
+        }
+        .m-service-overview-card > span {
+          color: ${C.white48};
+          font-family: var(--font-display);
+          font-size: 48px;
+          font-weight: 600;
+          line-height: 0.8;
+          letter-spacing: -0.06em;
+        }
+        .m-service-overview-card > p {
+          max-width: 199px;
+          margin: 0;
+          color: ${C.white88};
+          font-family: var(--font-mono);
+          font-size: 14px;
+          font-weight: 700;
+          line-height: 1.3;
+        }
+
+        @media (max-width: 760px) {
+          .m-service-overview {
+            width: auto;
+            min-height: 0;
+            padding: 0 16px;
+          }
+          .m-service-overview-inner {
+            min-height: 0;
+            grid-template-columns: 1fr;
+            gap: 64px;
+            padding: 80px 0;
+          }
+          .m-service-overview-copy { gap: 24px; }
+          .m-service-overview-copy h2 {
+            font-size: clamp(40px, 12.8vw, 64px);
+          }
+          .m-service-overview-copy > p {
+            width: 100%;
+            font-size: 16px;
+          }
+          .m-service-overview-grid {
+            width: 100%;
+            height: auto;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: repeat(3, 120px);
+            gap: 8px;
+          }
+          .m-service-overview-card {
+            gap: 12px;
+            padding: 16px;
+          }
+          .m-service-overview-card > span { font-size: 48px; }
+          .m-service-overview-card > p {
+            font-size: 12px;
+            line-height: 1.2;
+          }
+        }
+      `}</style>
+    </section>
+  );
+}
+
+export interface ServiceWorkflowStep {
+  number: string;
+  eyebrow: string;
+  title: string;
+  description: string;
+  deliverableLabel: string;
+  deliverable: string;
+}
+
+export interface ServiceWorkflowFooterConfig {
+  leftLabel: string;
+  rightLabel: string;
+  decorativeAsset: string;
+}
+
+export interface ServiceWorkflowConfig {
+  steps: ServiceWorkflowStep[];
+  footer?: ServiceWorkflowFooterConfig;
+}
+
+interface ServiceWorkflowProps {
+  config: ServiceWorkflowConfig;
+}
+
+function ServiceWorkflow({ config }: ServiceWorkflowProps) {
+  const t = useT();
+  return (
+    <section
+      id='proceso'
+      className='m-service-workflow'
+      aria-label={t.common.workflow}
+    >
+      <div className='m-service-workflow-inner'>
+        {config.steps.map((step) => (
+          <article
+            key={step.number}
+            className='m-service-workflow-row'
+            data-reveal
+          >
+            <span className='m-service-workflow-number' aria-hidden>
+              {step.number}
+            </span>
+
+            <div className='m-service-workflow-copy'>
+              <span className='m-service-workflow-eyebrow'>{step.eyebrow}</span>
+              <div className='m-service-workflow-body'>
+                <h2>{step.title}</h2>
+                <p>{step.description}</p>
+              </div>
+            </div>
+
+            <div className='m-service-workflow-deliverable'>
+              <span>{step.deliverableLabel}</span>
+              <strong>{step.deliverable}</strong>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {config.footer && (
+        <div className='m-service-workflow-footer'>
+          <div className='m-service-workflow-footer-labels'>
+            <span>{config.footer.leftLabel}</span>
+            <span>{config.footer.rightLabel}</span>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={config.footer.decorativeAsset}
+            alt=''
+            width='1072'
+            height='24'
+          />
+        </div>
+      )}
+
+      <style>{`
+        .m-service-workflow {
+          width: 100%;
+          padding: 0 var(--page-right) 0 var(--page-left);
+          box-sizing: border-box;
+          color: ${C.white88};
+        }
+        .m-service-workflow-inner {
+          display: flex;
+          flex-direction: column;
+          gap: 32px;
+        }
+        .m-service-workflow-row {
+          display: grid;
+          min-height: 222px;
+          grid-template-columns: 224px minmax(0, 1fr) 250px;
+          column-gap: 48px;
+          align-items: start;
+          padding: 47px 0 31px;
+          border-bottom: 1px solid ${C.steelDark};
+          box-sizing: border-box;
+        }
+        .m-service-workflow-row:nth-child(-n + 2) {
+          min-height: 255px;
+        }
+        .m-service-workflow-number {
+          display: block;
+          margin-top: 0;
+          color: ${C.white16};
+          font-family: var(--font-display);
+          font-size: 152px;
+          font-weight: 600;
+          line-height: 0.8;
+          letter-spacing: -0.02em;
+        }
+        .m-service-workflow-copy {
+          display: flex;
+          min-width: 0;
+          flex-direction: column;
+          gap: 21px;
+        }
+        .m-service-workflow-eyebrow {
+          color: ${C.gold};
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 500;
+          line-height: 1;
+          text-transform: uppercase;
+        }
+        .m-service-workflow-body {
+          display: flex;
+          min-width: 0;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .m-service-workflow-body h2 {
+          margin: 0;
+          color: ${C.white88};
+          font-family: var(--font-display);
+          font-size: 40px;
+          font-weight: 600;
+          line-height: 0.8;
+          letter-spacing: -0.06em;
+          text-transform: uppercase;
+        }
+        .m-service-workflow-body p {
+          max-width: 554px;
+          margin: 0;
+          color: ${C.white88};
+          font-family: var(--font-mono);
+          font-size: 14px;
+          font-weight: 400;
+          line-height: 1.2;
+        }
+        .m-service-workflow-deliverable {
+          display: flex;
+          min-width: 0;
+          height: 52px;
+          flex-direction: column;
+          gap: 11px;
+          padding: 8px;
+          background: ${C.white08};
+          box-sizing: border-box;
+          font-family: var(--font-mono);
+          text-transform: uppercase;
+        }
+        .m-service-workflow-deliverable span {
+          overflow: hidden;
+          color: ${C.white48};
+          font-size: 10px;
+          font-weight: 500;
+          line-height: 1;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .m-service-workflow-deliverable strong {
+          overflow: hidden;
+          color: ${C.white88};
+          font-size: 12px;
+          font-weight: 400;
+          line-height: 1.2;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .m-service-workflow-footer {
+          width: 100%;
+          height: 48.563px;
+        }
+        .m-service-workflow-footer-labels {
+          display: grid;
+          width: 100%;
+          height: 24.563px;
+          grid-template-columns: 1fr 1fr;
+          align-items: center;
+          padding: 0 24px;
+          border: 1px solid ${C.steelDark};
+          box-sizing: border-box;
+          color: ${C.white48};
+          font-family: var(--font-mono);
+          font-size: 8px;
+          font-weight: 500;
+          line-height: 1;
+          text-transform: uppercase;
+        }
+        .m-service-workflow-footer-labels span:last-child {
+          text-align: right;
+        }
+        .m-service-workflow-footer > img {
+          display: block;
+          width: 100%;
+          height: 24px;
+        }
+
+        @media (max-width: 760px) {
+          .m-service-workflow {
+            width: auto;
+            padding: 0 16px;
+          }
+          .m-service-workflow-inner { gap: 16px; }
+          .m-service-workflow-row,
+          .m-service-workflow-row:nth-child(-n + 2) {
+            min-height: 0;
+            grid-template-columns: 72px minmax(0, 1fr);
+            column-gap: 16px;
+            row-gap: 20px;
+            padding: 24px 0;
+          }
+          .m-service-workflow-number {
+            font-size: 64px;
+          }
+          .m-service-workflow-copy { gap: 16px; }
+          .m-service-workflow-body { gap: 10px; }
+          .m-service-workflow-body h2 {
+            font-size: clamp(30px, 9.6vw, 40px);
+          }
+          .m-service-workflow-body p {
+            font-size: 12px;
+            line-height: 1.35;
+          }
+          .m-service-workflow-deliverable {
+            grid-column: 2;
+            width: 100%;
+          }
+          .m-service-workflow-footer {
+            width: 100%;
+          }
+          .m-service-workflow-footer-labels {
+            padding: 0 12px;
+            font-size: 6px;
+          }
+        }
+      `}</style>
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   WHY US / TRUSTED BY — Figma "Section" 4409:9188 (desktop) /
+   4431:3479 (mobile). Header band (index tag + headline + description,
+   flanked by ruler-tick columns) over a 3x2 grid of "Feature card"
+   instances (Figma 4423:12450), 12px gutters.
+   Mobile drops the left tag column and turns the grid into a
+   horizontal scroll-snap carousel — same copy, since the mobile Figma
+   frame still carries stale placeholder text.
+   ────────────────────────────────────────────────────────────────── */
+export interface WhyUsTitleLine {
+  text: string;
+  highlighted?: boolean;
+}
+
+export interface WhyUsLabel {
+  index: string;
+  label: string;
+}
+
+export interface WhyUsCard {
+  number: string; // "01".."06" — rendered as "//01"
+  icon: 'target' | 'bolt' | 'viewfinder' | 'speech' | 'clock' | 'shield';
+  title: string;
+  description: string;
+}
+
+export interface WhyUsConfig {
+  tag: WhyUsLabel;
+  heading: WhyUsLabel;
+  titleLines: WhyUsTitleLine[];
+  description: string;
+  cards: WhyUsCard[];
+}
+
+interface WhyUsProps {
+  config: WhyUsConfig;
+}
+
+/* Ruler-tick column — Figma "Grid" > "Empty Container": an 8px column
+   split into `segments` equal hairline-bordered bands. */
+function WhyUsRuler({ segments }: { segments: number }) {
+  return (
+    <div className='m-why-us-ruler' aria-hidden>
+      {Array.from({ length: segments }).map((_, i) => (
+        <span key={i} />
+      ))}
+    </div>
+  );
+}
+
+/* Corner marker — Figma "Checkbox": a 5px steel-dark square carrying a
+   tiny cream checkmark (8 sub-pixel rects). */
+const WHY_US_CHECK: ReadonlyArray<readonly [number, number]> = [
+  [2, 6],
+  [3, 7],
+  [4, 8],
+  [5, 7],
+  [6, 6],
+  [7, 5],
+  [8, 4],
+  [9, 3],
+];
+
+function WhyUsCheckbox({ className }: { className: string }) {
+  return (
+    <svg
+      className={className}
+      width={5}
+      height={5}
+      viewBox='0 0 12 12'
+      shapeRendering='crispEdges'
+      aria-hidden
+      style={{ display: 'block', color: C.oldWhite }}
+    >
+      <rect width='12' height='12' fill={C.steelDark} />
+      {/* checkmark kept in the markup but hidden — only the square reads */}
+      {WHY_US_CHECK.map(([x, y]) => (
+        <rect
+          key={`${x}-${y}`}
+          x={x}
+          y={y}
+          width='1'
+          height='1'
+          fill='currentColor'
+          opacity='0'
+        />
+      ))}
+    </svg>
+  );
+}
+
+/* Figma "circle-filled" — a 10x10 box holding the 5x5 stepped pixel
+   octagon ("Union", public/figma/Union.svg) centred at native size, so
+   the glyph is NOT scaled up to fill the box. */
+function WhyUsDot() {
+  return (
+    <svg
+      width={10}
+      height={10}
+      viewBox='0 0 10 10'
+      shapeRendering='crispEdges'
+      aria-hidden
+      style={{ display: 'block', color: C.white48 }}
+    >
+      <path
+        transform='translate(2.5 2.5)'
+        d='M3.88889 0H1.11111V0.555556H0.555556V1.11111H0V3.88889H0.555556V4.44444H1.11111V5H3.88889V4.44444H4.44444V3.88889H5V1.11111H4.44444V0.555556H3.88889V0Z'
+        fill='currentColor'
+      />
+    </svg>
+  );
+}
+
+function WhyUs({ config }: WhyUsProps) {
+  const t = useT();
+  return (
+    <section className='m-why-us'>
+      <div className='m-why-us-header'>
+        <div className='m-why-us-rulers'>
+          <WhyUsRuler segments={3} />
+          <WhyUsRuler segments={6} />
+          <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-tr' />
+          <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-br' />
+        </div>
+
+        <div className='m-why-us-tag'>
+          <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-tl' />
+          <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-tr' />
+          <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-bl' />
+          <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-br' />
+          <span>
+            <i>{config.tag.index}</i>
+            <b>{config.tag.label}</b>
+          </span>
+        </div>
+
+        <WhyUsRuler segments={3} />
+
+        <div className='m-why-us-heading'>
+          <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-tl' />
+          <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-tr' />
+          <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-bl' />
+          <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-br' />
+          <span className='m-why-us-heading-tag'>
+            <i>{config.heading.index}</i>
+            <b>{config.heading.label}</b>
+          </span>
+          <h2>
+            {config.titleLines.map((line) => (
+              <span
+                key={line.text}
+                data-highlighted={line.highlighted ? '' : undefined}
+              >
+                {line.text}
+              </span>
+            ))}
+          </h2>
+          <p>{config.description}</p>
+        </div>
+      </div>
+
+      <div className='m-why-us-grid'>
+        {config.cards.map((card) => {
+          const Icon = WHY_US_ICONS[card.icon];
+          return (
+            <article key={card.number} className='m-why-us-card'>
+              <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-tl' />
+              <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-tr' />
+              <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-bl' />
+              <WhyUsCheckbox className='m-why-us-cnr m-why-us-cnr-br' />
+
+              <div className='m-why-us-card-row'>
+                <Icon size={32} />
+              </div>
+
+              <div className='m-why-us-card-body'>
+                <div className='m-why-us-card-copy'>
+                  <h3>{card.title}</h3>
+                  <p>{card.description}</p>
+                </div>
+                <div className='m-why-us-card-footer'>
+                  <span className='m-why-us-card-index'>{`//${card.number}`}</span>
+                  <span className='m-why-us-card-tag'>
+                    {t.main.diffs.itemLabel}
+                    <WhyUsDot />
+                  </span>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <style>{`
+        .m-why-us {
+          width: 100%;
+          padding: 80px var(--page-right) 80px var(--page-left);
+          box-sizing: border-box;
+          color: ${C.white88};
+        }
+        /* Figma header columns 16 / 487 / 8 / 613 within a 1124 content
+           box. The live canvas is 1060 wide (right rail removed), so the
+           613px heading is pinned — its 565px text column is what keeps
+           "TU NEGOCIO CAMBIÓ." on one line — and the slack is taken off
+           the tag column, which only carries a small chip. */
+        .m-why-us-header {
+          display: grid;
+          grid-template-columns: 16px minmax(0, 1fr) 8px 613px;
+          min-height: 265px;
+          margin-bottom: 32px;
+          border: 1px solid ${C.steelDark};
+          box-sizing: border-box;
+        }
+        .m-why-us-rulers { position: relative; display: flex; }
+        .m-why-us-ruler {
+          display: flex;
+          width: 8px;
+          flex-direction: column;
+        }
+        .m-why-us-ruler > span {
+          flex: 1;
+          margin-bottom: -1px;
+          border: 1px solid ${C.steelDark};
+        }
+        .m-why-us-tag {
+          position: relative;
+          display: flex;
+          align-items: flex-start;
+          padding: 24px;
+        }
+        .m-why-us-tag > span {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 8px 12px;
+          background: ${C.night64};
+          font-family: var(--font-mono);
+          font-size: 8px;
+          line-height: 1;
+          text-transform: uppercase;
+        }
+        .m-why-us-tag i {
+          color: ${C.white48};
+          font-style: normal;
+          font-weight: 600;
+          letter-spacing: -0.06em;
+        }
+        .m-why-us-tag b {
+          color: ${C.white88};
+          font-weight: 500;
+        }
+        .m-why-us-heading-tag i {
+          color: ${C.white48};
+          font-style: normal;
+          font-weight: 500;
+        }
+        .m-why-us-heading-tag b {
+          color: ${C.white88};
+          font-weight: 500;
+        }
+        .m-why-us-heading {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          gap: 24px;
+          padding: 24px;
+          border: 1px solid ${C.steelDark};
+          box-sizing: border-box;
+        }
+        .m-why-us-heading-tag {
+          display: flex;
+          gap: 8px;
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 500;
+          line-height: 1;
+          text-transform: uppercase;
+        }
+        .m-why-us-heading h2 {
+          display: flex;
+          flex-direction: column;
+          margin: 0;
+          font-family: var(--font-display);
+          font-size: 64px;
+          font-weight: 600;
+          line-height: 0.8;
+          letter-spacing: -0.06em;
+          text-transform: uppercase;
+        }
+        .m-why-us-heading h2 span {
+          display: block;
+          color: ${C.white32};
+        }
+        .m-why-us-heading h2 span[data-highlighted] { color: ${C.white88}; }
+        .m-why-us-heading > p {
+          max-width: 450px;
+          margin: 0 auto;
+          color: ${C.white88};
+          font-family: var(--font-mono);
+          font-size: 16px;
+          font-weight: 700;
+          line-height: 1.2;
+        }
+
+        .m-why-us-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
+        }
+        .m-why-us-card {
+          position: relative;
+          display: flex;
+          min-width: 0;
+          min-height: 300px;
+          flex-direction: column;
+          justify-content: space-between;
+          padding: 12px;
+          border: 1px solid ${C.steelDark};
+          background: ${C.night64};
+          box-sizing: border-box;
+        }
+        /* Figma seats the 5px markers flush inside each block's corners
+           (offset -0.3px on the edge), not straddling them. */
+        .m-why-us-cnr { position: absolute; z-index: 1; }
+        .m-why-us-cnr-tl { top: 0; left: 0; }
+        .m-why-us-cnr-tr { top: 0; right: 0; }
+        .m-why-us-cnr-bl { bottom: 0; left: 0; }
+        .m-why-us-cnr-br { bottom: 0; right: 0; }
+        .m-why-us-card-row {
+          height: 32px;
+          color: ${C.apple};
+        }
+        .m-why-us-card-body {
+          display: flex;
+          flex-direction: column;
+          gap: 32px;
+        }
+        .m-why-us-card-copy {
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+        }
+        .m-why-us-card-copy h3 {
+          margin: 0;
+          color: ${C.white88};
+          font-family: var(--font-display);
+          font-size: 24px;
+          font-weight: 600;
+          line-height: 0.8;
+          letter-spacing: -0.04em;
+          text-transform: uppercase;
+        }
+        .m-why-us-card-copy p {
+          margin: 0;
+          color: ${C.white88};
+          font-family: var(--font-mono);
+          font-size: 14px;
+          font-weight: 400;
+          line-height: 1.2;
+        }
+        .m-why-us-card-footer {
+          display: flex;
+          height: 18px;
+          align-items: center;
+          gap: 12px;
+        }
+        .m-why-us-card-index {
+          display: inline-flex;
+          height: 18px;
+          align-items: center;
+          padding: 0 4px;
+          background: ${C.night64};
+          color: ${C.white88};
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 500;
+          line-height: 1;
+        }
+        .m-why-us-card-tag {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          color: ${C.white48};
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 500;
+          line-height: 1;
+          text-transform: uppercase;
+        }
+
+        @media (max-width: 760px) {
+          .m-why-us {
+            width: auto;
+            padding: 64px 16px;
+          }
+          /* Mobile drops the tag column: 16 / 319 / 8 within 343. */
+          .m-why-us-header {
+            grid-template-columns: 16px minmax(0, 1fr) 8px;
+            min-height: 222px;
+          }
+          .m-why-us-tag { display: none; }
+          /* With the tag column gone the remaining children are
+             [rulers][ruler][heading]; push the lone ruler last so the
+             row reads 16 / heading / 8 as in the mobile frame. */
+          .m-why-us-header > .m-why-us-ruler { order: 3; }
+          .m-why-us-heading {
+            gap: 20px;
+            padding: 16px;
+          }
+          .m-why-us-heading h2 {
+            font-size: clamp(32px, 10.6vw, 40px);
+          }
+          .m-why-us-heading > p {
+            max-width: none;
+            margin: 0;
+            font-size: 14px;
+          }
+          .m-why-us-grid {
+            display: flex;
+            flex-direction: row;
+            margin: 0 -16px;
+            padding: 0 16px;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+          }
+          .m-why-us-grid::-webkit-scrollbar { display: none; }
+          .m-why-us-card {
+            width: 272px;
+            flex: none;
+            scroll-snap-align: start;
+          }
+        }
+      `}</style>
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   REAL WORK / REAL RESULTS — Figma "Porjects section" 4420:10892.
+   Bordered header band (4418:10800) + barcode DataStrip (4420:10818)
+   over a horizontal carousel of 467x368 project cards.
+   ────────────────────────────────────────────────────────────────── */
+export interface ProjectCard {
+  name: string;
+  image: string;
+  href: string;
+  tags: string[];
+}
+
+export interface ProjectsConfig {
+  tag: WhyUsLabel;
+  /* "Real Results" — rendered inline, dim part first. */
+  titleParts: WhyUsTitleLine[];
+  description: string;
+  buttonLabel: string;
+  buttonHref: string;
+  cards: ProjectCard[];
+}
+
+interface ProjectsProps {
+  config: ProjectsConfig;
+  beep: Beep;
+}
+
+/* Figma "_Button base" — flat gold 98x30 chip, label + arrow-outward. */
+function SeeMoreButton({
+  href,
+  label,
+  beep,
+}: {
+  href: string;
+  label: string;
+  beep: Beep;
+}) {
+  return (
+    <a
+      className='m-pj-btn'
+      href={href}
+      onMouseEnter={() => beep('hover')}
+      onClick={() => beep('click')}
+    >
+      {label}
+      <CyclingArrow size={14} />
+    </a>
+  );
+}
+
+export function Projects({ config, beep }: ProjectsProps) {
+  const { lang } = useLang();
+  return (
+    <section id='trabajo' className='m-pj'>
+      <div className='m-pj-header'>
+        <WhyUsCheckbox className='m-pj-cnr m-pj-cnr-tl' />
+        <WhyUsCheckbox className='m-pj-cnr m-pj-cnr-tr' />
+        <WhyUsCheckbox className='m-pj-cnr m-pj-cnr-bl' />
+        <WhyUsCheckbox className='m-pj-cnr m-pj-cnr-br' />
+
+        <div className='m-pj-headline'>
+          <span className='m-pj-tag'>
+            <i>{config.tag.index}</i>
+            <b>{config.tag.label}</b>
+          </span>
+          <h2>
+            {config.titleParts.map((part) => (
+              <span
+                key={part.text}
+                data-highlighted={part.highlighted ? '' : undefined}
+              >
+                {part.text}
+              </span>
+            ))}
+          </h2>
+        </div>
+
+        <div className='m-pj-aside'>
+          <p>{config.description}</p>
+          <SeeMoreButton
+            href={config.buttonHref}
+            label={config.buttonLabel}
+            beep={beep}
+          />
+        </div>
+      </div>
+
+      <DataStrip />
+
+      <div className='m-pj-slider'>
+        <div className='m-pj-track'>
+          {config.cards.map((card) => (
+            <article
+              key={card.name}
+              className='m-pj-card'
+              style={{ backgroundImage: `url(${card.image})` }}
+            >
+              <h3>{card.name}</h3>
+              <div className='m-pj-card-foot'>
+                <SeeMoreButton
+                  href={card.href}
+                  label={config.buttonLabel}
+                  beep={beep}
+                />
+                <div className='m-pj-card-tags'>
+                  {card.tags.map((tag) => (
+                    <span key={tag}>{projectTag(tag, lang)}</span>
+                  ))}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <style>{`
+        .m-pj {
+          width: 100%;
+          padding: 80px var(--page-right) 80px var(--page-left);
+          box-sizing: border-box;
+          color: ${C.white88};
+        }
+        /* Header band — Figma 1124x147, 24px inset, left 617 / right 258. */
+        .m-pj-header {
+          position: relative;
+          display: flex;
+          min-height: 147px;
+          align-items: center;
+          justify-content: space-between;
+          gap: 24px;
+          padding: 24px;
+          border: 1px solid ${C.steelDark};
+          box-sizing: border-box;
+        }
+        .m-pj-cnr { position: absolute; z-index: 1; }
+        .m-pj-cnr-tl { top: 0; left: 0; }
+        .m-pj-cnr-tr { top: 0; right: 0; }
+        .m-pj-cnr-bl { bottom: 0; left: 0; }
+        .m-pj-cnr-br { right: 0; bottom: 0; }
+        .m-pj-headline {
+          display: flex;
+          align-self: stretch;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .m-pj-tag {
+          display: flex;
+          gap: 8px;
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 500;
+          line-height: 1;
+          text-transform: uppercase;
+        }
+        .m-pj-tag i { color: ${C.white48}; font-style: normal; }
+        .m-pj-tag b { color: ${C.white88}; font-weight: 500; }
+        .m-pj-headline h2 {
+          margin: 0;
+          font-family: var(--font-display);
+          font-size: 96px;
+          font-weight: 600;
+          line-height: 0.8;
+          letter-spacing: -0.06em;
+          text-transform: uppercase;
+          white-space: nowrap;
+        }
+        .m-pj-headline h2 span { color: ${C.white32}; }
+        .m-pj-headline h2 span[data-highlighted] { color: ${C.white88}; }
+        .m-pj-aside {
+          display: flex;
+          width: 258px;
+          flex: none;
+          flex-direction: column;
+          gap: 24px;
+        }
+        .m-pj-aside p {
+          margin: 0;
+          color: ${C.white88};
+          font-family: var(--font-mono);
+          font-size: 16px;
+          font-weight: 700;
+          line-height: 1.2;
+        }
+        /* Figma "_Button base": 98x30 gold, 16px lead / 12px trail, 8px gap */
+        .m-pj-btn {
+          display: inline-flex;
+          height: 30px;
+          align-items: center;
+          justify-content: center;
+          align-self: flex-start;
+          gap: 8px;
+          padding: 0 12px 0 16px;
+          background: ${C.gold};
+          color: ${C.night};
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 500;
+          line-height: 1;
+          text-decoration: none;
+          text-transform: uppercase;
+          white-space: nowrap;
+        }
+        /* DataStrip sits flush under the header — collapse the shared line */
+        .m-pj .m-footer-grid { margin-top: -1px; }
+
+        /* Figma clips the 1433px card row at the SECTION frame, not at the
+           content column, so the carousel bleeds past the right gutter to
+           the canvas edge instead of stopping 12px short. */
+        .m-pj-slider {
+          margin-top: 32px;
+          margin-right: calc(-1 * var(--page-right));
+          padding: 8px 0 8px 8px;
+          box-sizing: border-box;
+        }
+        .m-pj-track {
+          display: flex;
+          gap: 16px;
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
+          scrollbar-width: none;
+          -ms-overflow-style: none;
+        }
+        .m-pj-track::-webkit-scrollbar { display: none; }
+        .m-pj-card {
+          position: relative;
+          display: flex;
+          width: 467px;
+          height: 368px;
+          flex: none;
+          flex-direction: column;
+          justify-content: space-between;
+          padding: 16px;
+          background-position: center;
+          background-size: cover;
+          box-sizing: border-box;
+          scroll-snap-align: start;
+        }
+        .m-pj-card h3 {
+          margin: 0;
+          color: ${C.white88};
+          font-family: var(--font-display);
+          font-size: 40px;
+          font-weight: 600;
+          line-height: 0.8;
+          letter-spacing: -0.06em;
+          text-transform: uppercase;
+        }
+        .m-pj-card-foot {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 16px;
+        }
+        .m-pj-card-tags { display: flex; gap: 4px; }
+        .m-pj-card-tags span {
+          display: inline-flex;
+          height: 28px;
+          align-items: center;
+          padding: 0 16px;
+          background: ${C.tagBg};
+          color: ${C.white88};
+          font-family: var(--font-mono);
+          font-size: 12px;
+          font-weight: 500;
+          line-height: 1;
+          text-transform: uppercase;
+        }
+
+        @media (max-width: 760px) {
+          .m-pj {
+            width: auto;
+            padding: 64px 16px;
+          }
+          .m-pj-header {
+            min-height: 0;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 20px;
+            padding: 16px;
+          }
+          .m-pj-headline h2 {
+            max-width: 100%;
+            font-size: clamp(48px, 15vw, 56px);
+            white-space: normal;
+          }
+          .m-pj-headline h2 span { display: block; }
+          .m-pj-aside { width: auto; gap: 16px; }
+          .m-pj-aside p { font-size: 14px; }
+          .m-pj .m-footer-row1 {
+            grid-template-columns: 1fr 1fr 1fr !important;
+          }
+          .m-pj .m-footer-row1 > div:nth-child(2),
+          .m-pj .m-footer-row1 > div:nth-child(4) {
+            display: none !important;
+          }
+          .m-pj .m-footer-row2 {
+            grid-template-columns: 1.5fr 0.6fr 0.6fr 0.4fr 0.4fr 1.5fr !important;
+          }
+          .m-pj .m-footer-row2 > div:nth-child(2),
+          .m-pj .m-footer-row2 > div:nth-child(4) {
+            display: none !important;
+          }
+          .m-pj .m-footer-grid > div > div {
+            padding: 0 6px !important;
+            font-size: 6px !important;
+          }
+          .m-pj-slider {
+            margin: 32px -16px 0;
+            padding: 0 16px;
+          }
+          .m-pj-track { gap: 12px; }
+          /* Mobile card — Figma "Frame 48099124" 292x372 */
+          .m-pj-card {
+            width: 292px;
+            height: 372px;
+          }
+          .m-pj-card h3 { font-size: 32px; }
         }
       `}</style>
     </section>
@@ -1852,7 +3529,7 @@ function Guarantee() {
    ────────────────────────────────────────────────────────────────── */
 type DiffIconName = 'spark' | 'bolt' | 'target' | 'dialog' | 'clock' | 'shield';
 
-function DiffIcon({ name, size = 28 }: { name: DiffIconName; size?: number }) {
+export function DiffIcon({ name, size = 28 }: { name: DiffIconName; size?: number }) {
   const common = {
     width: size,
     height: size,
@@ -2692,6 +4369,7 @@ function FinalCTA({ beep }: { beep: Beep }) {
    ────────────────────────────────────────────────────────────────── */
 type SelectedWorkItem = {
   key: string;
+  slug: string;
   name: string;
   image: string;
   tags: string[];
@@ -2699,18 +4377,21 @@ type SelectedWorkItem = {
 const SELECTED_WORK_ITEMS: SelectedWorkItem[] = [
   {
     key: 'infomanager',
+    slug: 'infomanager',
     name: 'Infomanager',
     image: '/projects/infomanager.jpg',
     tags: ['b2b', 'saas'],
   },
   {
     key: 'romar',
+    slug: 'grupo-romar',
     name: 'Grupo Romar',
     image: '/projects/romar.jpg',
     tags: ['b2b', 'holding'],
   },
   {
     key: 'ghamilton',
+    slug: 'garcia-hamilton',
     name: 'García Hamilton',
     image: '/projects/garcia-hamilton.jpg',
     tags: ['b2b', 'real-estate'],
@@ -2719,6 +4400,9 @@ const SELECTED_WORK_ITEMS: SelectedWorkItem[] = [
 
 function SelectedWork() {
   const t = useT();
+  const { lang } = useLang();
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const pillRef = useRef<HTMLDivElement | null>(null);
   const [active, setActive] = useState(0);
   // dirección del último cambio (+1 = next, -1 = prev) → alimenta las variants
   const [direction, setDirection] = useState(1);
@@ -2736,6 +4420,56 @@ function SelectedWork() {
     },
     [total],
   );
+
+  // ── The "ver caso" marquee is the CURSOR over the card, not a badge parked
+  //    in a corner. The card hides the native pointer and this rides it, so
+  //    the label reads as what clicking would do. It steps aside only over the
+  //    carousel controls, where the real pointer comes back. ──
+  useEffect(() => {
+    const card = cardRef.current;
+    const pill = pillRef.current;
+    if (!card || !pill) return;
+
+    let raf = 0;
+    let x = 0;
+    let y = 0;
+    let pending = false;
+
+    const flush = () => {
+      pending = false;
+      pill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    };
+
+    const onMove = (e: MouseEvent) => {
+      const r = card.getBoundingClientRect();
+      // clientX/Y are rendered px; the pill lives in the card's own (design
+      // px) space inside the zoomed canvas — divide the zoom back out
+      const zoom = r.width / (card.offsetWidth || 1) || 1;
+      x = (e.clientX - r.left) / zoom - pill.offsetWidth / 2;
+      y = (e.clientY - r.top) / zoom - pill.offsetHeight / 2;
+      // Only the real controls hand the pointer back — the arrows and the
+      // thumbnails, which carry their own `cursor: pointer`. Testing the whole
+      // bottom nav band instead killed the custom cursor across a 164px-tall,
+      // full-width strip where there is nothing to click.
+      const overControls = (e.target as Element | null)?.closest?.('button, a:not(.m-sw-case-link)');
+      pill.style.opacity = overControls ? '0' : '1';
+      if (!pending) {
+        pending = true;
+        raf = requestAnimationFrame(flush);
+      }
+    };
+    const hide = () => {
+      pill.style.opacity = '0';
+    };
+
+    card.addEventListener('mousemove', onMove, { passive: true });
+    card.addEventListener('mouseleave', hide);
+    return () => {
+      cancelAnimationFrame(raf);
+      card.removeEventListener('mousemove', onMove);
+      card.removeEventListener('mouseleave', hide);
+    };
+  }, []);
 
   // auto-advance: rAF anima el progress 0→1 en SLOT_MS, luego salta al siguiente
   useEffect(() => {
@@ -2800,11 +4534,11 @@ function SelectedWork() {
       className='m-sw'
       style={{
         position: 'relative',
-        width: 1200,
+        width: '100%',
         // bg transparente → la textura global de #m-shell se ve a través
         background: 'transparent',
         color: C.oldWhite,
-        padding: '48px 64px 64px',
+        padding: '48px var(--page-right) 64px var(--page-left)',
       }}
     >
       {/* ── Row header: '22 · heading · '26 ── */}
@@ -2812,7 +4546,7 @@ function SelectedWork() {
         className='m-sw-row'
         style={{
           position: 'relative',
-          width: 1072,
+          width: '100%',
           height: 222,
           borderTop: `1px solid ${C.steelDark}`,
           borderBottom: `1px solid ${C.steelDark}`,
@@ -2917,8 +4651,10 @@ function SelectedWork() {
             >
               <BugGlyph />
             </div>
+            {/* Native link lets SiteEntry run the curtain before routing. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
-              href='#cases'
+              href='/proyectos'
               style={{
                 width: 195,
                 height: 38,
@@ -2989,11 +4725,14 @@ function SelectedWork() {
       {/* ── Project card (image + header + nav + yellow pill) ── */}
       <div
         id='cases'
+        ref={cardRef}
         className='m-sw-card'
         style={{
           position: 'relative',
-          width: 1072,
+          width: '100%',
           height: 580,
+          // the pill below takes over as the pointer in here
+          cursor: 'none',
           marginTop: 48,
           scrollMarginTop: 24,
           backgroundColor: '#2a2a26',
@@ -3056,7 +4795,7 @@ function SelectedWork() {
                       textTransform: 'uppercase',
                     }}
                   >
-                    {tag}
+                    {projectTag(tag, lang)}
                   </span>
                 ))}
               </div>
@@ -3064,18 +4803,25 @@ function SelectedWork() {
           </motion.div>
         </AnimatePresence>
 
+        <a
+          href={projectPath(current)}
+          aria-label={`${t.main.selectedWork.viewCase}: ${current.name}`}
+          className='m-sw-case-link'
+          style={{ position: 'absolute', inset: 0, zIndex: 10 }}
+        />
+
         {/* Yellow pill: marquee continuo "view case view case…" — fuera del
             slide layer, posición absoluta dentro del card, no se anima entre
             proyectos. El track tiene el texto duplicado para loop seamless
             con keyframe `marquee` (translateX 0 → -50%). */}
-        <a
-          href='#'
-          aria-label={`View case ${current.name}`}
+        <div
+          ref={pillRef}
+          aria-hidden
           className='m-sw-pill'
           style={{
             position: 'absolute',
-            top: 140,
-            right: 80,
+            top: 0,
+            left: 0,
             width: 162,
             height: 32,
             background: C.gold,
@@ -3083,7 +4829,11 @@ function SelectedWork() {
             display: 'flex',
             alignItems: 'center',
             overflow: 'hidden',
-            textDecoration: 'none',
+            // driven entirely by the mousemove handler; invisible until the
+            // pointer is actually over the card
+            opacity: 0,
+            pointerEvents: 'none',
+            willChange: 'transform',
             zIndex: 30,
           }}
         >
@@ -3113,10 +4863,11 @@ function SelectedWork() {
               </span>
             ))}
           </div>
-        </a>
+        </div>
 
         {/* Bottom gradient navigation — encima del slide */}
         <div
+          className='m-sw-navbar'
           style={{
             position: 'absolute',
             left: 0,
@@ -3130,11 +4881,12 @@ function SelectedWork() {
             justifyContent: 'center',
             gap: 24,
             zIndex: 20,
+            pointerEvents: 'none',
           }}
         >
           <button
             type='button'
-            aria-label='Previous'
+            aria-label={t.main.cases.prevAria}
             className='m-sw-nav m-sw-nav-prev'
             onClick={() => go(active - 1, -1)}
             style={{
@@ -3172,7 +4924,7 @@ function SelectedWork() {
                   key={it.key + i}
                   type='button'
                   onClick={() => go(i, i >= active ? 1 : -1)}
-                  aria-label={`Show ${it.name}`}
+                  aria-label={`${t.common.showProject}: ${it.name}`}
                   style={{
                     position: 'relative',
                     width: 78,
@@ -3195,7 +4947,7 @@ function SelectedWork() {
           </div>
           <button
             type='button'
-            aria-label='Next'
+            aria-label={t.main.cases.nextAria}
             className='m-sw-nav m-sw-nav-next'
             onClick={() => go(active + 1, 1)}
             style={{
@@ -3223,7 +4975,7 @@ function SelectedWork() {
         className='m-sw-pag'
         style={{
           position: 'relative',
-          width: 1072,
+          width: '100%',
           height: 36,
           border: `1px solid ${C.steel}`,
           display: 'grid',
@@ -3259,7 +5011,7 @@ function SelectedWork() {
         </div>
         {/* See more button */}
         <a
-          href='#cases'
+          href={projectPath(current)}
           className='m-sw-seemore'
           style={{
             background: C.night,
@@ -3276,6 +5028,7 @@ function SelectedWork() {
           <S value={t.main.selectedWork.seeMore} />
           <span
             aria-hidden
+            className='m-sw-seemore-plus'
             style={{ ...mono(14, C.oldWhite), fontWeight: 700 }}
           >
             +
@@ -3351,6 +5104,11 @@ function SelectedWork() {
       </div>
 
       <style>{`
+        .m-sw-navbar button { pointer-events: auto; }
+        .m-sw-case-link:focus-visible {
+          outline: 3px solid var(--vintage-gold);
+          outline-offset: -3px;
+        }
         /* ── SelectedWork MOBILE — Figma "Container" (375x1056): heading
            block with 16px margins, full-bleed project card, pagination strip
            with page info left + segmented bar right. */
@@ -3696,7 +5454,9 @@ function TrustedByCanvas() {
   const linesRef = useRef<(SVGLineElement | null)[]>([]);
   // mirror of `hovered` the per-frame projector can read without re-subscribing
   const hoveredRef = useRef<number | null>(null);
-  hoveredRef.current = hovered;
+  useEffect(() => {
+    hoveredRef.current = hovered;
+  }, [hovered]);
   const positions = useMemo(() => tbFibonacciSphere(TB_LOGOS.length), []);
 
   // Projection space = the container's LAYOUT size (offsetWidth ignores the
@@ -3973,7 +5733,13 @@ function TrustedBy() {
       className='m-tb'
       style={{
         position: 'relative',
+        /* NOT fluid like the other sections: everything inside is pinned to a
+           logical 1072x663 space (the SVG viewBox and the R3F camera map onto
+           it), so the block keeps the design comp width and centres itself.
+           Currently unmounted — re-enabling it on a wide screen will show it
+           narrower than the sections around it until that space is reworked. */
         width: 1200,
+        marginInline: 'auto',
         color: C.oldWhite,
       }}
     >
@@ -4365,7 +6131,122 @@ function TrustedBy() {
 /* ──────────────────────────────────────────────────────────────────
    10 — FOOTER
    ────────────────────────────────────────────────────────────────── */
-function MainFooter() {
+/* Barcode-style data strip — Figma "Frame 48099013" (1124x36): a row of
+   five even cells over a recursively subdivided row. Shared by MainFooter
+   and the projects section, which both sit it flush under their block. */
+function DataStrip() {
+  const cellBase: React.CSSProperties = {
+    fontFamily: 'var(--font-mono)',
+    fontWeight: 600,
+    fontSize: 9,
+    letterSpacing: '-0.06em',
+    color: C.steelDark,
+    textTransform: 'uppercase',
+    display: 'flex',
+    alignItems: 'center',
+    padding: '0 10px',
+    border: `1px solid ${C.steelDark}`,
+    height: 18,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+  };
+
+  return (
+    <div
+      className='m-footer-grid'
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        marginTop: -1,
+      }}
+    >
+      {/* Row 1: five even-ish cells */}
+      <div
+        className='m-footer-row1'
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr',
+        }}
+      >
+        <div style={cellBase}>0.045315</div>
+        <div style={{ ...cellBase, marginLeft: -1 }}>87849-5022</div>
+        <div style={{ ...cellBase, marginLeft: -1 }}>90th.tech</div>
+        <div style={{ ...cellBase, marginLeft: -1 }}>25,490</div>
+        <div
+          style={{ ...cellBase, marginLeft: -1, justifyContent: 'flex-end' }}
+        >
+          90th garage
+        </div>
+      </div>
+
+      {/* Row 2: barcode-ish denser data */}
+      <div
+        className='m-footer-row2'
+        style={{
+          display: 'grid',
+          gridTemplateColumns:
+            '1.55fr 0.55fr 0.55fr 1.1fr 0.6fr 0.32fr 0.32fr 2.8fr',
+          marginTop: -1,
+        }}
+      >
+        <div style={{ ...cellBase, justifyContent: 'center' }}>0.045315</div>
+        <div
+          style={{ ...cellBase, marginLeft: -1, justifyContent: 'center' }}
+        >
+          47340
+        </div>
+        <div
+          style={{ ...cellBase, marginLeft: -1, justifyContent: 'center' }}
+        >
+          375
+        </div>
+        <div
+          style={{ ...cellBase, marginLeft: -1, justifyContent: 'center' }}
+        >
+          978-0-7960-1823-6
+        </div>
+        <div
+          style={{ ...cellBase, marginLeft: -1, justifyContent: 'center' }}
+        >
+          375
+        </div>
+        <div
+          style={{
+            ...cellBase,
+            marginLeft: -1,
+            justifyContent: 'center',
+            color: C.apple,
+          }}
+        >
+          m
+        </div>
+        <div
+          style={{
+            ...cellBase,
+            marginLeft: -1,
+            justifyContent: 'center',
+            color: C.apple,
+          }}
+        >
+          00
+        </div>
+        <div style={{ ...cellBase, marginLeft: -1 }}>
+          <span style={{ marginLeft: 'auto', marginRight: 'auto' }}>
+            garAge
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function MainFooter({
+  leftPadding,
+  rightPadding,
+}: {
+  leftPadding?: number;
+  rightPadding?: number;
+} = {}) {
   const t = useT();
   const cellBase: React.CSSProperties = {
     fontFamily: 'var(--font-mono)',
@@ -4388,7 +6269,7 @@ function MainFooter() {
       className='m-footer'
       style={{
         background: 'transparent',
-        padding: '0 64px',
+        padding: `0 ${rightPadding === undefined ? 'var(--page-right)' : `${rightPadding}px`} 0 ${leftPadding === undefined ? 'var(--page-left)' : `${leftPadding}px`}`,
         fontFamily: 'var(--font-mono)',
       }}
     >
@@ -4447,91 +6328,7 @@ function MainFooter() {
       </div>
 
       {/* ── Barcode-style data grid ── */}
-      <div
-        className='m-footer-grid'
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          marginTop: -1,
-        }}
-      >
-        {/* Row 1: five even-ish cells */}
-        <div
-          className='m-footer-row1'
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr',
-          }}
-        >
-          <div style={cellBase}>0.045315</div>
-          <div style={{ ...cellBase, marginLeft: -1 }}>87849-5022</div>
-          <div style={{ ...cellBase, marginLeft: -1 }}>90th.tech</div>
-          <div style={{ ...cellBase, marginLeft: -1 }}>25,490</div>
-          <div
-            style={{ ...cellBase, marginLeft: -1, justifyContent: 'flex-end' }}
-          >
-            90th garage
-          </div>
-        </div>
-
-        {/* Row 2: barcode-ish denser data */}
-        <div
-          className='m-footer-row2'
-          style={{
-            display: 'grid',
-            gridTemplateColumns:
-              '1.55fr 0.55fr 0.55fr 1.1fr 0.6fr 0.32fr 0.32fr 2.8fr',
-            marginTop: -1,
-          }}
-        >
-          <div style={{ ...cellBase, justifyContent: 'center' }}>0.045315</div>
-          <div
-            style={{ ...cellBase, marginLeft: -1, justifyContent: 'center' }}
-          >
-            47340
-          </div>
-          <div
-            style={{ ...cellBase, marginLeft: -1, justifyContent: 'center' }}
-          >
-            375
-          </div>
-          <div
-            style={{ ...cellBase, marginLeft: -1, justifyContent: 'center' }}
-          >
-            978-0-7960-1823-6
-          </div>
-          <div
-            style={{ ...cellBase, marginLeft: -1, justifyContent: 'center' }}
-          >
-            375
-          </div>
-          <div
-            style={{
-              ...cellBase,
-              marginLeft: -1,
-              justifyContent: 'center',
-              color: C.apple,
-            }}
-          >
-            m
-          </div>
-          <div
-            style={{
-              ...cellBase,
-              marginLeft: -1,
-              justifyContent: 'center',
-              color: C.apple,
-            }}
-          >
-            00
-          </div>
-          <div style={{ ...cellBase, marginLeft: -1 }}>
-            <span style={{ marginLeft: 'auto', marginRight: 'auto' }}>
-              garAge
-            </span>
-          </div>
-        </div>
-      </div>
+      <DataStrip />
 
       {/* visually-hidden copyright for SEO/a11y */}
       <span
@@ -4636,8 +6433,9 @@ function FourVerbs() {
     if (!section) return;
     const rect = section.getBoundingClientRect();
     const mobile = window.innerWidth < 760;
-    // sin zoom en mobile: 1 unidad = 1px real
-    const zoom = mobile ? 1 : rect.width / 1200 || 1;
+    // sin zoom en mobile: 1 unidad = 1px real. En desktop se MIDE (ancho
+    // renderizado / ancho de layout) — el comp es fluido, ya no mide 1200.
+    const zoom = mobile ? 1 : rect.width / (section.offsetWidth || 1) || 1;
     const sectionTopComp = rect.top / zoom;
 
     let pinY = PIN_Y;
@@ -4711,7 +6509,7 @@ function FourVerbs() {
       ref={sectionRef}
       id='process'
       className={`m-fv${lang === 'ES' ? ' m-fv-es' : ''}`}
-      aria-label='Four verbs'
+      aria-label={t.process.title1}
     >
       {/* section eyebrow — keeps the document numbering sequential */}
       <div className='m-fv-eyebrow' data-reveal>
@@ -5253,15 +7051,50 @@ function FourVerbs() {
    CTA SECTION — Figma 4409:3779
    "SOMETHING TO BUILD?" + Get my free diagnosis button
    ────────────────────────────────────────────────────────────────── */
-function CTASection() {
+export interface CTASectionLine {
+  text: string;
+  highlighted?: boolean;
+}
+
+export interface CTASectionConfig {
+  tag?: string;
+  headlineLines?: CTASectionLine[];
+  buttonLabel?: string;
+  buttonHref?: string;
+}
+
+interface CTASectionProps {
+  config?: CTASectionConfig;
+}
+
+interface MainProps {
+  servicePage?: keyof typeof SERVICE_PAGES;
+  cta?: CTASectionConfig;
+  hero?: HeroSectionConfig;
+  services?: ServiceOverviewConfig;
+  whyUs?: WhyUsConfig;
+  workflow?: ServiceWorkflowConfig;
+  /* When present, replaces the home "SELECTED WORK" grid with the
+     "REAL WORK / REAL RESULTS" projects carousel. */
+  projects?: ProjectsConfig;
+}
+
+export function CTASection({ config }: CTASectionProps = {}) {
   const t = useT();
+  const hasCustomHeadline = Boolean(config?.headlineLines?.length);
   // Make the frame exactly screen-height *visually*, regardless of the
   // #site-canvas zoom. Convert real viewport height → design space px
   // (1200-wide canvas) and expose it as a CSS var.
   useEffect(() => {
     const update = () => {
-      const designH =
-        (window.innerHeight * 1200) / Math.max(1, window.innerWidth);
+      // Measure the canvas zoom (rendered width / layout width) instead of
+      // assuming it is 100vw/1200 — the comp no longer scales 1:1 with the
+      // viewport on wide screens.
+      const canvas = document.getElementById('site-canvas');
+      const zoom = canvas
+        ? canvas.getBoundingClientRect().width / Math.max(1, canvas.clientWidth)
+        : 1;
+      const designH = window.innerHeight / (zoom || 1);
       document.documentElement.style.setProperty(
         '--cta-screen-h',
         `${designH}px`,
@@ -5273,7 +7106,11 @@ function CTASection() {
   }, []);
 
   return (
-    <section id='contacto' className='m-cta' aria-label='Call to action'>
+    <section
+      id='contacto'
+      className={`m-cta${hasCustomHeadline ? ' m-cta-custom' : ''}`}
+      aria-label={t.common.contact}
+    >
       <div className='m-cta-frame'>
         {/* faint bg video — mismo rol que el viejo /cta/bg.png pseudo-bg.
             El mp4 tiene fondo casi #000 (mucho más oscuro que el page bg).
@@ -5323,34 +7160,50 @@ function CTASection() {
         <span aria-hidden className='m-cta-cnr br' />
 
         {/* section eyebrow — keeps the document numbering sequential */}
-        <div className='m-cta-eyebrow' data-reveal>
-          <span className='m-cta-eyebrow-num'>/06</span>
-          <span>
-            <S value={t.landing.cta.eyebrow} />
-          </span>
-        </div>
+        {!config?.tag && (
+          <div className='m-cta-eyebrow' data-reveal>
+            <span className='m-cta-eyebrow-num'>/06</span>
+            <span>
+              <S value={t.landing.cta.eyebrow} />
+            </span>
+          </div>
+        )}
 
         {/* main content */}
         <div className='m-cta-content'>
+          {config?.tag && (
+            <span className='m-cta-tag' data-reveal>
+              {config.tag}
+            </span>
+          )}
           <h2 className='m-cta-headline' data-reveal>
-            {t.landing.cta.headlineLines.map((line, li) => (
-              <span key={li} className='m-cta-line'>
-                {line.map((tok, ti) =>
-                  tok === '{img}' ? (
-                    <span key={ti} className='m-cta-accent' aria-hidden>
-                      <img
-                        src='/cta/accent.png'
-                        alt=''
-                        loading='lazy'
-                        draggable={false}
-                      />
-                    </span>
-                  ) : (
-                    <span key={ti}>{tok}</span>
-                  ),
-                )}
-              </span>
-            ))}
+            {hasCustomHeadline
+              ? config?.headlineLines?.map((line) => (
+                  <span
+                    key={line.text}
+                    className={`m-cta-line${line.highlighted ? ' m-cta-line-highlighted' : ''}`}
+                  >
+                    {line.text}
+                  </span>
+                ))
+              : t.landing.cta.headlineLines.map((line, li) => (
+                  <span key={li} className='m-cta-line'>
+                    {line.map((tok, ti) =>
+                      tok === '{img}' ? (
+                        <span key={ti} className='m-cta-accent' aria-hidden>
+                          <img
+                            src='/cta/accent.png'
+                            alt=''
+                            loading='lazy'
+                            draggable={false}
+                          />
+                        </span>
+                      ) : (
+                        <span key={ti}>{tok}</span>
+                      ),
+                    )}
+                  </span>
+                ))}
           </h2>
 
           <div className='m-cta-btn-wrap' data-reveal>
@@ -5359,11 +7212,14 @@ function CTASection() {
             <span aria-hidden className='m-cta-btn-cnr bl' />
             <span aria-hidden className='m-cta-btn-cnr br' />
             <BrutalButton
-              href='mailto:hello@90th.tech?subject=Free%20diagnosis'
+              href={
+                config?.buttonHref ??
+                mailtoHref('hello@90th.tech', t.landing.cta.mailSubject)
+              }
               size='sm'
               icon={<CalendarIcon />}
             >
-              <S value={t.landing.cta.button} />
+              {config?.buttonLabel ?? <S value={t.landing.cta.button} />}
             </BrutalButton>
           </div>
         </div>
@@ -5371,7 +7227,7 @@ function CTASection() {
 
       <style>{`
         .m-cta {
-          padding: 0 64px;
+          padding: 0 var(--page-right) 0 var(--page-left);
           background: transparent;
           font-family: var(--font-mono);
           color: ${C.oldWhite};
@@ -5393,8 +7249,8 @@ function CTASection() {
         .m-cta-eyebrow-num { color: ${C.white48}; }
         .m-cta-frame {
           position: relative;
-          width: 1072px;
-          min-height: var(--cta-screen-h, 652px);
+          width: 100%;
+          min-height: calc(var(--cta-screen-h, 652px) - var(--dock-top) - var(--dock-bottom));
           margin: 0 auto;
           background: transparent;
           overflow: hidden;
@@ -5459,6 +7315,15 @@ function CTASection() {
           align-items: center;
           gap: 0;
         }
+        .m-cta-tag {
+          margin-bottom: 24px;
+          color: ${C.white88};
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 500;
+          line-height: 1;
+          text-transform: uppercase;
+        }
         .m-cta-line {
           display: flex;
           align-items: center;
@@ -5467,6 +7332,19 @@ function CTASection() {
           text-align: center;
           white-space: nowrap;
         }
+        .m-cta-line-highlighted { color: ${C.gold}; }
+        .m-cta-custom .m-cta-content {
+          min-height: calc(var(--cta-screen-h, 652px) - var(--dock-top) - var(--dock-bottom));
+          padding-top: 0;
+          justify-content: center;
+        }
+        .m-cta-custom .m-cta-headline {
+          width: 613px;
+          font-size: 64px;
+          line-height: 0.8;
+          letter-spacing: -0.06em;
+        }
+        .m-cta-custom .m-cta-btn-wrap { margin-top: 32px; }
         .m-cta-accent {
           display: inline-block;
           width: 77px;
@@ -5521,12 +7399,17 @@ function CTASection() {
             justify-content: center;
           }
           .m-cta-content { padding-top: 0; }
+          .m-cta-custom .m-cta-content { min-height: 100svh; }
           .m-cta-eyebrow { top: 16px; left: 16px; }
           .m-cta-cnr.tl { top: 16px;    left: 16px;  }
           .m-cta-cnr.tr { top: 16px;    right: 16px; }
           .m-cta-cnr.bl { bottom: 16px; left: 16px;  }
           .m-cta-cnr.br { bottom: 16px; right: 16px; }
           .m-cta-headline { font-size: clamp(44px, 18.5vw, 72px); }
+          .m-cta-custom .m-cta-headline {
+            width: calc(100% - 48px);
+            font-size: clamp(32px, 9.6vw, 48px);
+          }
           .m-cta-accent {
             width: 0.6em;
             height: 0.72em;
@@ -5545,7 +7428,31 @@ function CTASection() {
    LANDING FOOTER — Figma 4409:3817
    Full footer that slides UP over the CTA section as user scrolls past.
    ────────────────────────────────────────────────────────────────── */
-function LandingFooter() {
+function FooterArrowOut() {
+  return (
+    <svg
+      width='14'
+      height='14'
+      viewBox='0 0 12 12'
+      fill='currentColor'
+      shapeRendering='crispEdges'
+      aria-hidden
+      style={{ flexShrink: 0 }}
+    >
+      <rect x='3' y='2' width='7' height='1' />
+      <rect x='9' y='2' width='1' height='7' />
+      <rect x='2' y='3' width='1' height='1' />
+      <rect x='3' y='4' width='1' height='1' />
+      <rect x='4' y='5' width='1' height='1' />
+      <rect x='5' y='6' width='1' height='1' />
+      <rect x='6' y='7' width='1' height='1' />
+      <rect x='7' y='8' width='1' height='1' />
+      <rect x='8' y='9' width='1' height='1' />
+    </svg>
+  );
+}
+
+export function LandingFooter() {
   const t = useT();
   const { lang } = useLang();
   // Always show NEXT month + year (e.g. in January → "February 2026"),
@@ -5573,28 +7480,6 @@ function LandingFooter() {
     border: `1px solid ${C.steelDark}`,
     whiteSpace: 'nowrap',
   };
-  const ArrowOut = () => (
-    <svg
-      width='14'
-      height='14'
-      viewBox='0 0 12 12'
-      fill='currentColor'
-      shapeRendering='crispEdges'
-      aria-hidden
-      style={{ flexShrink: 0 }}
-    >
-      <rect x='3' y='2' width='7' height='1' />
-      <rect x='9' y='2' width='1' height='7' />
-      <rect x='2' y='3' width='1' height='1' />
-      <rect x='3' y='4' width='1' height='1' />
-      <rect x='4' y='5' width='1' height='1' />
-      <rect x='5' y='6' width='1' height='1' />
-      <rect x='6' y='7' width='1' height='1' />
-      <rect x='7' y='8' width='1' height='1' />
-      <rect x='8' y='9' width='1' height='1' />
-    </svg>
-  );
-
   return (
     <footer id='footer' className='landing-footer'>
       {/* ── Top data rows (dim mono labels) ── */}
@@ -5710,7 +7595,7 @@ function LandingFooter() {
               target='_blank'
               rel='noopener noreferrer'
             >
-              LinkedIn <ArrowOut />
+              LinkedIn <FooterArrowOut />
             </a>
             <a
               className='lf-link'
@@ -5718,30 +7603,7 @@ function LandingFooter() {
               target='_blank'
               rel='noopener noreferrer'
             >
-              Instagram <ArrowOut />
-            </a>
-          </div>
-
-          {/* elsewhere */}
-          <div className='lf-col'>
-            <div className='lf-col-label'>
-              <S value={t.landing.footer.elsewhere} />
-            </div>
-            <a
-              className='lf-link'
-              href='https://www.framer.com/@90th/'
-              target='_blank'
-              rel='noopener noreferrer'
-            >
-              framer <ArrowOut />
-            </a>
-            <a
-              className='lf-link'
-              href='https://github.com/90thGarage/'
-              target='_blank'
-              rel='noopener noreferrer'
-            >
-              github <ArrowOut />
+              Instagram <FooterArrowOut />
             </a>
           </div>
 
@@ -5825,8 +7687,8 @@ function LandingFooter() {
       <style>{`
         .landing-footer {
           position: relative;
-          width: 1200px;
-          padding: 48px 64px 0;
+          width: 100%;
+          padding: 48px var(--page-right) 0 var(--page-left);
           background-color: ${C.night};
           background-image: url(/hero/texture.webp);
           background-repeat: repeat;
@@ -5862,7 +7724,7 @@ function LandingFooter() {
         /* ── Main content row ── */
         .lf-content {
           display: grid;
-          grid-template-columns: 352px 113px 113px 230px 1fr;
+          grid-template-columns: max-content 113px minmax(218px, 1fr) max-content;
           gap: 24px;
           align-items: stretch;
           padding: 24px;
@@ -5907,8 +7769,10 @@ function LandingFooter() {
         /* ── 2 slots available button (left side) ── */
         .lf-slots {
           position: relative;
-          width: 352px;
+          width: max-content;
           height: 46px;
+          padding: 8px;
+          box-sizing: border-box;
           margin: 0;
           align-self: center;
         }
@@ -5924,8 +7788,10 @@ function LandingFooter() {
         .lf-slots-cnr.bl { bottom: 0; left: 0; }
         .lf-slots-cnr.br { bottom: 0; right: 0; }
         .lf-slots-inner {
-          position: absolute;
-          inset: 8px;
+          position: static;
+          width: max-content;
+          height: 100%;
+          box-sizing: border-box;
           background: rgba(31,31,27,0.64);
           border: 1px solid ${C.steelDark};
           display: flex;
@@ -5965,6 +7831,7 @@ function LandingFooter() {
         .lf-tags {
           display: flex;
           flex-direction: column;
+          width: max-content;
           gap: 0;
           justify-self: end;
           align-self: start;
@@ -5980,19 +7847,29 @@ function LandingFooter() {
           height: 16px;
           display: flex;
           align-items: center;
-          width: 132px;
+          width: auto;
+          min-width: max-content;
           box-sizing: border-box;
         }
         .lf-tag-cream { background: #f4f2e9; }
         .lf-tag-yellow { background: ${C.gold}; }
 
-        /* ── Big 90th wordmark — full natural size; bumped UP and the
-              meta row overlaps it visually so the text sits ON the logo ── */
+        /* ── Big 90th wordmark — cropped near its foot so the meta row sits
+              ON the logo. The img is width:100%, so the mark's height is
+              driven by the canvas width; the crop window therefore has to be
+              a RATIO of that height and never a fixed px. It used to be a
+              flat 400px, which agreed with the mark only at the 1200 comp
+              width — once the canvas went fluid the same 400px ate more and
+              more of the glyphs (86% of the mark shown at the comp, 81% at
+              1440, 71% at 2000) until the wordmark was cut through the middle
+              with the sign-off row sitting on the wound.
+              131/54 is the SVG's own viewBox ratio; 0.864 is the share of the
+              mark the comp shows. ── */
         .lf-wordmark {
           margin-top: 0;
           margin-bottom: 0;
           width: 100%;
-          height: 400px;
+          aspect-ratio: calc(131 / 54 / 0.864);
           overflow: hidden;
           display: block;
           position: relative;
@@ -6009,8 +7886,8 @@ function LandingFooter() {
         .lf-meta {
           position: absolute;
           z-index: 1;
-          left: 64px;
-          right: 64px;
+          left: var(--page-left);
+          right: calc(var(--page-right) + 52px);
           bottom: 16px;
           display: grid;
           grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
@@ -6044,8 +7921,16 @@ function LandingFooter() {
             margin: 0;
           }
           .lf-slots { width: 100%; }
-          .lf-tags { justify-self: start; flex-direction: row; gap: 8px; }
-          .lf-wordmark { height: auto; }
+          .lf-slots-inner { width: 100%; }
+          .lf-tags {
+            max-width: 100%;
+            justify-self: start;
+            flex-direction: row;
+            flex-wrap: wrap;
+            gap: 8px;
+          }
+          /* mobile stacks and shows the mark whole — no crop, so no ratio */
+          .lf-wordmark { aspect-ratio: auto; height: auto; }
           .lf-meta {
             position: static;
             display: flex;
@@ -6058,6 +7943,25 @@ function LandingFooter() {
           }
           .lf-meta > span[aria-hidden] { display: none; }
         }
+        @media (max-width: 420px) {
+          .lf-slots { height: 64px; }
+          .lf-slots-inner {
+            flex-wrap: wrap;
+            align-content: center;
+            column-gap: 8px;
+            row-gap: 2px;
+            padding: 4px 10px;
+          }
+          .lf-slots-text,
+          .lf-slots-date { font-size: 12px; }
+          .lf-slots-sep { display: none; }
+          .lf-slots-date {
+            flex-basis: 100%;
+            box-sizing: border-box;
+            padding-left: 16px;
+            line-height: 1;
+          }
+        }
       `}</style>
     </footer>
   );
@@ -6066,110 +7970,56 @@ function LandingFooter() {
 /* ──────────────────────────────────────────────────────────────────
    ROOT
    ────────────────────────────────────────────────────────────────── */
-function MainInner() {
-  const [soundOn, setSoundOn] = useState(true);
-  const beep = useBeeper(soundOn);
-  const lenis = useLenis();
-  // Start every load at the top of the hero: disable the browser's scroll
-  // restoration (which Lenis would otherwise read as the start position).
-  useEffect(() => {
-    if ('scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'manual';
-    }
-    window.scrollTo(0, 0);
-    lenis?.scrollTo(0, { immediate: true });
-  }, [lenis]);
+function MainInner({
+  servicePage,
+  beep,
+  ...defaults
+}: MainProps & { beep: Beep }) {
+  const { lang } = useLang();
+  const { cta, hero, services, whyUs, workflow, projects } = servicePage
+    ? SERVICE_PAGES[servicePage][lang]
+    : defaults;
 
   return (
-    <div id='site-canvas'>
-      <PixelGridBg />
-      <LeftRail beep={beep} />
-      <RightRail
-        beep={beep}
-        soundOn={soundOn}
-        onToggleSound={() => setSoundOn((v) => !v)}
-      />
-
-      <main
-        id='m-shell'
-        data-screen-label='Main Home'
-        style={{ position: 'relative', zIndex: 2, paddingTop: 0 }}
-      >
-        <Hero beep={beep} />
+    <>
+        {hero ? (
+          <ServiceHero beep={beep} config={hero} />
+        ) : (
+          <Hero beep={beep} />
+        )}
         {/* TEMP: secciones ocultas mientras se ajusta el hero v2 pixel-perfect.
             Re-habilitar una por una al rediseñar cada sección. */}
-        <Services />
+        {services ? <ServiceOverview config={services} /> : <Services />}
         {/* <Process /> */}
         {/* <Guarantee /> */}
         {/* <Differentiators /> */}
-        {/* <Cases beep={beep} /> */}
         {/* <FinalCTA beep={beep} /> */}
         <MainFooter />
-        {/* espacio entre la barra naranja y la siguiente sección */}
-        <div aria-hidden style={{ height: 40 }} />
-        <SelectedWork />
-        <TrustedBy />
-        <FourVerbs />
-        {/* CTA stays sticky while LandingFooter slides up over it */}
-        <div className='m-cta-footer-stack'>
-          <CTASection />
-          <LandingFooter />
-        </div>
-      </main>
-
-      {/* Scroll-entrance reveals for every [data-reveal] block */}
-      <ScrollFX />
+        {workflow ? (
+          <ServiceWorkflow config={workflow} />
+        ) : (
+          /* Home keeps its existing separator-to-work spacing. */
+          <div aria-hidden style={{ height: 40 }} />
+        )}
+        {whyUs && <WhyUs config={whyUs} />}
+        {projects ? (
+          <Projects config={projects} beep={beep} />
+        ) : (
+          <SelectedWork />
+        )}
+        {/* <TrustedBy /> */}
+        {/* <FourVerbs /> */}
+        <HomeFooter cta={cta} />
 
       <style>{`
-        /* CTA + Footer stack — CTA sticks at top, Footer slides UP over it
-           thanks to a higher z-index. The user scrolls past CTA and the
-           footer covers it from bottom to top. */
-        .m-cta-footer-stack { position: relative; }
-        .m-cta-footer-stack .m-cta {
-          position: sticky;
-          top: 0;
-          z-index: 1;
-        }
-        .m-cta-footer-stack .landing-footer {
-          position: relative;
-          z-index: 2;
-        }
-
-        /* native smooth only when Lenis isn't driving (it adds .lenis to html) */
-        html:not(.lenis) { scroll-behavior: smooth; }
-        /* clip (not hidden) prevents horizontal overflow from the giant
-           wordmark WITHOUT establishing a scroll container — overflow hidden
-           on an ancestor breaks the hero foot's position:sticky. */
-        html, body { overflow-x: clip; }
-        @media (prefers-reduced-motion: reduce) {
-          html { scroll-behavior: auto; }
-        }
-
-        /* ── v2 comp scaling ──────────────────────────────────────────
-           The Figma hero is a 1200px-wide canvas. We lay it out at exactly
-           1200px and zoom-scale it to fill the viewport width, so every
-           element (rails, type, wordmark) keeps the comp proportions on
-           any screen. Disabled below the mobile breakpoint (see @media). */
-        #site-canvas { width: 1200px; zoom: calc(100vw / 1200px); position: relative; }
-        /* Global grain — texture on the content wrapper (full flow height).
-           Transparent sections show it through; the hero's opaque bg covers it
-           and uses its own texture copy. Same size + top anchor as the hero
-           texture → identical grain, continuous across the seam. */
-        #m-shell {
-          background-image: url(/hero/texture.webp);
-          background-size: 100% auto;
-          background-repeat: repeat-y;
-          background-position: top center;
-        }
-        /* hero fills exactly one viewport height despite the zoom:
-           1200px * (vh / vw) * zoom  ==  100svh */
+        /* hero fills exactly one viewport height despite the zoom. */
         .m-hero {
           /* at LEAST one viewport tall, but grows with the native-size BG
              Video so the hero exceeds the screen. The bottom row is sticky
              (see .m-hero-foot) → pinned at the screen bottom while you scroll
              down to reveal the full image, then released at the hero end. */
           min-height: 100vh;
-          min-height: calc(1200px * 100svh / 100vw);
+          min-height: var(--page-screen-h);
         }
 
         @keyframes m-pulse {
@@ -6183,6 +8033,24 @@ function MainInner() {
         /* nav buttons del carrusel SelectedWork */
         .m-sw-nav {
           transition: color 180ms ease-out, transform 180ms ease-out;
+        }
+
+        /* "Ver más" — the + takes a slow half turn on hover and unwinds the
+           same way on the way out (one transition, so leaving simply plays it
+           backwards from wherever it got to). inline-block because a plain
+           inline box cannot be transformed. */
+        .m-sw-seemore-plus {
+          display: inline-block;
+          transform: rotate(0deg);
+          transition: transform 520ms cubic-bezier(0.65, 0, 0.35, 1);
+          will-change: transform;
+        }
+        .m-sw-seemore:hover .m-sw-seemore-plus,
+        .m-sw-seemore:focus-visible .m-sw-seemore-plus {
+          transform: rotate(180deg);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .m-sw-seemore-plus { transition: none; }
         }
         .m-sw-nav:hover { color: ${C.gold} !important; }
         .m-sw-nav-next:hover { transform: translateX(6px); }
@@ -6233,17 +8101,39 @@ function MainInner() {
 
         .m-nav-cta:hover { background: ${C.oldWhite}; border-color: ${C.oldWhite}; }
 
+        /* ── Hero word cycle — WE BUILD ⇄ WE SOLVE ──────────────────────
+           The ghosts size the box to the widest state and stay invisible;
+           the live word rides on top absolutely, so rewriting it can never
+           push the 90th logo or the right edge around. */
+        .m-hero-word {
+          position: relative;
+          display: inline-grid;
+          justify-items: end;
+          flex: none;
+        }
+        .m-hero-word-ghost { grid-area: 1 / 1; visibility: hidden; }
+        .m-hero-word-live {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          text-align: right;
+          /* mid-sweep the word is no longer one unbreakable text node but a
+             run of inline boxes (block caret, noise cells), and a run CAN
+             break — the box is exactly as wide as the widest word, so any
+             loss of kerning at those seams was dropping a letter onto a
+             second line. */
+          white-space: nowrap;
+        }
+
         /* ── MOBILE — Figma "Home - Mobile" (4409:4627, 375px comp) ──────
-           Above 760px the 1200px comp zoom-scales to the viewport. Below,
+           Above 760px the desktop comp zoom-scales to the viewport. Below,
            zoom turns off and the layout re-flows natively to the mobile
            comp (375px base, fluid up to 760). */
         @media (max-width: 760px) {
-          #site-canvas { width: auto !important; zoom: 1 !important; }
-          /* desktop side rails out — mobile uses the hero nav bar */
-          .hc-rail { display: none !important; }
-
           /* ── HERO ── */
           .m-hero {
+            width: auto !important;
             padding: 12px 16px 0 !important;
             min-height: 100svh !important;
           }
@@ -6260,6 +8150,9 @@ function MainInner() {
             margin-top: 24px !important;
           }
           .m-hero-wordmark .m-hero-logobox { height: 0.7em !important; }
+          /* word sits on its own row, flush left */
+          .m-hero-word { justify-items: start; }
+          .m-hero-word-live { text-align: left; }
           .m-hero-wordmark > span:last-child { flex-basis: 100%; }
           /* claims bar out, tagline box in */
           .m-hero-midbar { display: none !important; }
@@ -6301,29 +8194,58 @@ function MainInner() {
           .m-hero-foot-sep, .m-hero-foot-space { display: none !important; }
           .m-hero-foot-ctas { order: 1; }
           .m-hero-foot-ctas .brutal-btn:nth-child(2) { display: none !important; }
-          /* nav bar pinned at the hero bottom (after the order-3 visual) */
-          .m-nav-m { display: flex !important; order: 4; }
         }
       `}</style>
+    </>
+  );
+}
+
+interface HomeFooterProps {
+  cta?: CTASectionConfig;
+  includeCta?: boolean;
+  stickyContent?: ReactNode;
+}
+
+export function HomeFooter({
+  cta,
+  includeCta = true,
+  stickyContent,
+}: HomeFooterProps) {
+  return (
+    <div className='m-cta-footer-stack'>
+      {stickyContent ? (
+        <div className='m-footer-sticky-section'>{stickyContent}</div>
+      ) : (
+        includeCta && <CTASection config={cta} />
+      )}
+      <LandingFooter />
     </div>
   );
 }
 
-export function Main() {
+export function Main({
+  servicePage,
+  cta,
+  hero,
+  services,
+  whyUs,
+  workflow,
+  projects,
+}: MainProps = {}) {
   return (
-    <ReactLenis root options={{ lerp: 0.1, anchors: true }}>
-      <LangProvider defaultLang='ES' storageKey='lang-main'>
-        {/* BootLoader is client-only (renders null on the server, so it adds
-            nothing to the SSR HTML and cannot cause a hydration mismatch). It
-            mounts the animated overlay on top of the static #boot-cover from
-            page.tsx. Kept before MainInner so its mount effect fires ahead of
-            MainInner's heavy effects (R3F canvas, video). */}
-        <BootLoader />
-        <MainInner />
-        {/* Cookie banner — appears after b90:boot-done. OUTSIDE MainInner:
-            #site-canvas is zoom-scaled and would hijack position:fixed. */}
-        <CookieBanner />
-      </LangProvider>
-    </ReactLenis>
+    <HomeShell screenLabel='Main Home'>
+      {({ beep }) => (
+        <MainInner
+          servicePage={servicePage}
+          cta={cta}
+          hero={hero}
+          services={services}
+          whyUs={whyUs}
+          workflow={workflow}
+          projects={projects}
+          beep={beep}
+        />
+      )}
+    </HomeShell>
   );
 }

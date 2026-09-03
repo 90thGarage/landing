@@ -11,8 +11,11 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Beep } from "./sound";
 import { useLang, useT } from "./i18n";
+import { isPageActive, PAGE_NAVIGATION } from "./navigation";
+import { DockableRail } from "./DockableRail";
 
 const OLD = "var(--old-white)";
 const GOLD = "var(--vintage-gold)";
@@ -56,23 +59,6 @@ function AnimationIcon({ size = 16 }: { size?: number }) {
       <rect x="40" y="20" width="4" height="24" />
       <rect x="24" y="20" width="16" height="4" />
       <rect x="24" y="40" width="16" height="4" />
-    </svg>
-  );
-}
-
-function BriefcasePlusIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" fill="currentColor">
-      <rect x="5" y="3" width="6" height="1" />
-      <rect x="5" y="3" width="1" height="2" />
-      <rect x="10" y="3" width="1" height="2" />
-      <rect x="2" y="5" width="12" height="1" />
-      <rect x="2" y="5" width="1" height="8" />
-      <rect x="13" y="5" width="1" height="8" />
-      <rect x="2" y="12" width="12" height="1" />
-      {/* plus */}
-      <rect x="10" y="8" width="1" height="5" />
-      <rect x="8" y="10" width="5" height="1" />
     </svg>
   );
 }
@@ -217,6 +203,7 @@ function RailButton({
   ariaLabel,
   num,
   label,
+  active,
 }: {
   href: string;
   children: ReactNode;
@@ -224,31 +211,32 @@ function RailButton({
   ariaLabel: string;
   num: string;
   label: string;
+  active: boolean;
 }) {
   return (
     <a
       href={href}
       aria-label={ariaLabel}
+      aria-current={active ? "page" : undefined}
       onMouseEnter={() => beep("hover")}
       onClick={() => beep("click")}
       className="hc-rail-btn"
+      data-dock-piece
       style={{
         position: "relative",
-        width: "100%",
-        height: 44,
-        marginTop: -1,
         boxSizing: "border-box",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "var(--synthetic-night)",
+        background: active ? OLD : "var(--synthetic-night)",
         border: `1px solid ${OLD}`,
-        color: OLD,
+        color: active ? "var(--synthetic-night)" : OLD,
         textDecoration: "none",
         transition: "color 140ms ease, background 140ms ease",
       }}
     >
       {children}
+      <span className="hc-rail-label" aria-hidden>{label}</span>
       <span className="hc-tip" aria-hidden>
         <span className="hc-tip-num">{num}</span>
         {label}
@@ -258,7 +246,7 @@ function RailButton({
 }
 
 function RailLangToggle({ beep }: { beep: Beep }) {
-  const { lang, setLang } = useLang();
+  const { lang, setLang, t } = useLang();
   const btn = (active: boolean): CSSProperties => ({
     fontFamily: "var(--font-mono)",
     fontSize: 8,
@@ -277,10 +265,11 @@ function RailLangToggle({ beep }: { beep: Beep }) {
     transition: "background 160ms ease, color 160ms ease",
   });
   return (
-    <span style={{ display: "flex", width: "100%" }} role="group" aria-label="language">
+    <span style={{ display: "flex", width: "100%" }} role="group" aria-label={t.common.language}>
       <button
         type="button"
         style={btn(lang === "EN")}
+        aria-pressed={lang === "EN"}
         onClick={() => {
           if (lang !== "EN") beep("click");
           setLang("EN");
@@ -291,6 +280,7 @@ function RailLangToggle({ beep }: { beep: Beep }) {
       <button
         type="button"
         style={btn(lang === "ES")}
+        aria-pressed={lang === "ES"}
         onClick={() => {
           if (lang !== "ES") beep("click");
           setLang("ES");
@@ -307,75 +297,41 @@ function RailLangToggle({ beep }: { beep: Beep }) {
    ────────────────────────────────────────────────────────────────── */
 export function LeftRail({ beep }: { beep: Beep }) {
   const t = useT();
+  const pathname = usePathname();
   return (
-    <aside
-      className="hc-rail hc-rail-left"
-      aria-label="90th"
-      style={{
-        position: "fixed",
-        top: 0,
-        bottom: 0,
-        left: 0,
-        width: RAIL_W,
-        zIndex: 60,
-        display: "flex",
-        justifyContent: "center",
-        padding: "12px 0",
-        color: OLD,
-        background: "transparent",
-      }}
-    >
-      {/* framed column — Figma 4409:3910 (fill night@64 + steel border) */}
-      <div
-        style={{
-          width: COL_W,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "stretch",
-          background: "rgba(31,31,27,0.64)",
-          border: STEEL_RULE,
-        }}
-      >
-        {/* lang toggle — full width, EN | ES */}
-        <div style={{ borderBottom: STEEL_RULE }}>
-          <RailLangToggle beep={beep} />
+    <DockableRail beep={beep} language={<RailLangToggle beep={beep} />}>
+        <div className="hc-dock-brand" data-dock-piece>
+          <span>90th.tech</span>
         </div>
-        {/* grid — boxed steel hairlines */}
-        <div style={{ borderBottom: STEEL_RULE, padding: "4px 0" }}>
-          <GridLines count={4} />
-        </div>
-        {/* 90th.tech box (grows to push the rest down; label sits at top) */}
-        <div
-          style={{
-            flex: 1,
-            minHeight: 120,
-            borderTop: STEEL_RULE,
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "center",
-            paddingTop: 16,
-          }}
-        >
-          <VLabel
-            style={{
-              fontSize: 8,
-              fontWeight: 300,
-              letterSpacing: "0.08em",
-              color: "rgba(233,230,212,0.64)",
-            }}
-          >
-            90th.tech
-          </VLabel>
-        </div>
-        {/* .90th logo box — square; click → scroll to top */}
+        {/* Page navigation; case details belong to Projects. */}
+        <nav aria-label="90th" style={{ display: "contents" }}>
+          {PAGE_NAVIGATION.map((page) => (
+            <RailButton
+              key={page.key}
+              href={page.href}
+              beep={beep}
+              ariaLabel={t.landing.navigation[page.key]}
+              num={page.number}
+              label={t.landing.navigation[page.key]}
+              active={isPageActive(pathname, page.href)}
+            >
+              {page.key === "projects" ? <FolderPlusIcon /> : page.key === "product" ? <PlusIcon /> : <AnimationIcon />}
+            </RailButton>
+          ))}
+        </nav>
+        {/* .90th logo box — bottom-most cell; click → home */}
+        {/* Native link lets SiteEntry run the curtain before routing. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
-          href="#top"
+          href="/"
+          className="hc-dock-logo"
+          data-dock-piece
           onMouseEnter={() => beep("hover")}
           onClick={() => beep("click")}
-          aria-label={t.landing.rail.backToTop}
+          aria-label={t.landing.rail.backToHome}
+          aria-current={pathname === "/" ? "page" : undefined}
           style={{
             borderTop: STEEL_RULE,
-            height: COL_W,
             background: "rgba(31,31,27,0.88)",
             display: "flex",
             alignItems: "center",
@@ -390,50 +346,8 @@ export function LeftRail({ beep }: { beep: Beep }) {
             style={{ width: 28, height: "auto", display: "block", opacity: 0.92 }}
           />
         </a>
-        {/* icon cells — one per section, in page order */}
-        <RailButton href="#services" beep={beep} ariaLabel={t.landing.rail.whatWeDo} num=".01" label={t.landing.rail.whatWeDo}>
-          <AnimationIcon />
-        </RailButton>
-        <RailButton href="#trabajo" beep={beep} ariaLabel={t.landing.rail.ourWork} num=".02" label={t.landing.rail.ourWork}>
-          <FolderPlusIcon />
-        </RailButton>
-        <RailButton href="#trusted-by" beep={beep} ariaLabel={t.landing.rail.partnerships} num=".03" label={t.landing.rail.partnerships}>
-          <BriefcasePlusIcon />
-        </RailButton>
-        <RailButton href="#process" beep={beep} ariaLabel={t.landing.rail.howWeWork} num=".04" label={t.landing.rail.howWeWork}>
-          <PlusIcon />
-        </RailButton>
-        {/* Start a project — cream-filled box, dark dot + dark label */}
-        <a
-          href="#contacto"
-          onMouseEnter={() => beep("hover")}
-          onClick={() => beep("click")}
-          className="hc-start"
-          style={{
-            marginTop: -1,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 16,
-            padding: "16px 0 22px",
-            background: OLD,
-            border: `1px solid ${OLD}`,
-            color: "var(--synthetic-night)",
-            textDecoration: "none",
-            transition: "background 140ms ease, border-color 140ms ease",
-          }}
-        >
-          <Dot size={12} color="var(--synthetic-night)" />
-          <VLabel
-            style={{ fontSize: 10, fontWeight: 500, color: "var(--synthetic-night)" }}
-          >
-            {t.landing.rail.startProject}
-          </VLabel>
-        </a>
-      </div>
-
       <style>{`
-        .hc-rail-btn:hover { color: var(--candy-apple) !important; }
+        .hc-rail-btn:hover, .hc-rail-btn:focus-visible { color: var(--candy-apple) !important; }
         .hc-tip {
           position: absolute;
           left: calc(100% + 12px);
@@ -457,16 +371,12 @@ export function LeftRail({ beep }: { beep: Beep }) {
           z-index: 70;
         }
         .hc-tip-num { color: rgba(233,230,212,0.4); margin-right: 8px; }
-        .hc-rail-btn:hover .hc-tip {
+        .hc-rail-btn:hover .hc-tip, .hc-rail-btn:focus-visible .hc-tip {
           opacity: 1;
           transform: translateY(-50%) translateX(0);
         }
-        .hc-start:hover {
-          background: var(--candy-apple) !important;
-          border-color: var(--candy-apple) !important;
-        }
       `}</style>
-    </aside>
+    </DockableRail>
   );
 }
 
@@ -491,7 +401,7 @@ export function RightRail({
   return (
     <aside
       className="hc-rail hc-rail-right"
-      aria-label="studio status"
+      aria-label={t.common.studioStatus}
       style={{
         position: "fixed",
         top: 0,
@@ -580,7 +490,7 @@ export function RightRail({
         {/* sound — toggles the whole site's sound on/off */}
         <button
           type="button"
-          aria-label={soundOn ? "Mute sound" : "Unmute sound"}
+          aria-label={soundOn ? t.common.mute : t.common.unmute}
           aria-pressed={!soundOn}
           onMouseEnter={() => beep("hover")}
           onClick={() => {

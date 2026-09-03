@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SessionStatusDot } from "./PixelGlyph";
+import { StatusClock } from './StatusClock';
 import { Beep } from "./sound";
 import { useT } from "./i18n";
 import { S } from "./Scramble";
@@ -178,10 +180,10 @@ export function Hero({ beep }: { beep: Beep }) {
         <span><S value={t.hero.breadcrumb} /></span>
         <span style={{ opacity: 0.88 }}><S value={t.hero.command} /></span>
         <span style={{ opacity: 0.48, textAlign: "center" }}>
-          <S value={t.hero.assumption} />
+          <S value={t.hero.since} />
         </span>
         <span style={{ opacity: 0.48, textAlign: "center" }}>
-          <S value={t.hero.location} />
+          <StatusClock location='studio' />
         </span>
         <span
           style={{
@@ -192,17 +194,10 @@ export function Hero({ beep }: { beep: Beep }) {
             gap: 8,
           }}
         >
-          <span
-            aria-hidden
-            style={{
-              width: 8,
-              height: 8,
-              background: "#FF5837",
-              borderRadius: 0,
-              display: "inline-block",
-            }}
-          />
-          <S value={t.hero.sessionRecorded} />
+          <span aria-hidden style={{ color: "var(--candy-apple)" }}>
+            <SessionStatusDot size={8} />
+          </span>
+          <StatusClock location='visitor' />
         </span>
       </div>
 

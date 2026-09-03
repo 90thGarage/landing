@@ -12,7 +12,9 @@
   --color-candy-apple:     #FF5837;
   --color-sora-blue:       #7DC3FF;
   --color-steel:           #807E74;  /* rail borders / hairlines */
+  --color-steel-dark:      #3E3F38;
   --color-tag-bg:          #302F2A;  /* tooltip & tag chips      */
+  --color-info-column:     #181818;
 }
 
 :root {
@@ -25,7 +27,9 @@
   --candy-apple:     var(--color-candy-apple);
   --sora-blue:       var(--color-sora-blue);
   --steel:           var(--color-steel);
+  --steel-dark:      var(--color-steel-dark);
   --tag-bg:          var(--color-tag-bg);
+  --info-column:     var(--color-info-column);
 
   --night-64:    rgba(31,31,27,0.64);
   --night-32:    rgba(31,31,27,0.32);
@@ -158,6 +162,43 @@ html, body {
   opacity: 0;
   transition: opacity 120ms steps(2);
 }
+/* The label and the icon tab ease with the frame — without this the fill
+   and the text flipped to gold on the same frame the pointer arrived, which
+   read as a glitch rather than a hover. */
+.brutal-btn .brutal-btn-label,
+.brutal-btn .brutal-btn-tab {
+  transition:
+    background-color 360ms cubic-bezier(0.65, 0, 0.35, 1),
+    color 360ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Icon roll — the calendar rides up and a booked one (same frame, with a
+   check) takes its place; leaving plays the same transition backwards. The
+   mask is the icon box, the strip inside is twice as tall. */
+.cal-roll {
+  display: block;
+  overflow: hidden;
+  flex: none;
+}
+.cal-roll-inner {
+  display: flex;
+  flex-direction: column;
+  transition: transform 420ms cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+.brutal-btn:hover .cal-roll-inner,
+.brutal-btn:focus-visible .cal-roll-inner {
+  transform: translateY(-50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .brutal-btn,
+  .brutal-btn .brutal-btn-label,
+  .brutal-btn .brutal-btn-tab,
+  .cal-roll-inner {
+    transition: none;
+  }
+}
+
 /* Hover → vintage-gold (Figma v2): the whole button turns gold with dark
    text + dark icon. No scanlines, no icon movement. !important to win over
    inline styles. */
@@ -176,7 +217,7 @@ html, body {
 
 /* ──────────────────────────────────────────────────────────────────
    BOOT COVER — static, server-rendered (page.tsx). Covers the page from
-   the first paint so the client <BootLoader/> can mount its animated overlay
+   the first paint so the client <SiteEntry/> can mount its staple loader
    without a flash. Being plain SSR markup in a server component, it is immune
    to hydration mismatches (the failure mode that used to leave the boot stuck
    gray). The client overlay sits ON TOP and hides this cover during the CRT
@@ -190,12 +231,18 @@ html, body {
   pointer-events: none;
   animation: bootCoverFailsafe 5s linear forwards;
 }
-/* JS detected (inline marker in page.tsx, set at parse time): the BootLoader
+/* JS detected (inline marker in layout.tsx, set at parse time): SiteEntry
    will hide the cover itself — the fail-safe only guards a hydration that
    never finishes. 5s loses the race against slow hydration (dev recompiles,
    cold mobile) and flashes the hero before the boot overlay mounts. */
 html.boot-js #boot-cover {
   animation-duration: 30s;
+}
+/* Already been here: there is no first-visit loader to wait for, so the
+   cover must never paint. Set at parse time from localStorage (layout.tsx),
+   before first paint — the class is on <html>, so this beats hydration. */
+html.b90-returning #boot-cover {
+  display: none;
 }
 @keyframes bootCoverFailsafe {
   0%,
@@ -230,6 +277,91 @@ html.boot-js #boot-cover {
 @media (prefers-reduced-motion: reduce) {
   .blink-dot,
   .lf-slots-dot {
+    animation: none;
+  }
+}
+
+/* ── Mobile nav bar (MobileNavBar) ──────────────────────────────────
+   These live in globals, NOT in a page's own <style>: every shell that
+   mounts the component needs them, and keeping them inside MainInner is
+   exactly how /proyectos ended up with the markup but no visible bar.
+   The component itself ships display:none, so above 760 the desktop rails
+   take over with no extra rule. #site-canvas drops to zoom:1 below 760, so
+   position:fixed here resolves against the real viewport. */
+@media (max-width: 760px) {
+  .m-nav-m {
+    display: flex !important;
+    position: fixed !important;
+    left: 16px;
+    right: 16px;
+    bottom: 0;
+    margin-top: 0 !important;
+  }
+  /* room under the last section so nothing hides behind the bar */
+  #m-shell {
+    padding-bottom: 78px;
+  }
+}
+
+/* ── Terminal overwrite caret (<Overwrite>) ──────────────────────────
+   The cell currently being rewritten. Not an extra glyph — the letter
+   itself is inverted into a solid block, so it is exactly one glyph
+   wide and the line never reflows while the caret sweeps across it.
+   Hard on/off blink, same language as .blink-dot. */
+.ow-cell {
+  background: currentColor;
+  /* a block standing on a space must still be a block */
+  white-space: pre;
+  /* An inline span's background fills the whole content area — ascender to
+     descender, 1.52em on the display face. On a 232px wordmark that block
+     would tower over the caps and cover the rules above and below it. So
+     the cell becomes an inline-block band measured from the baseline up:
+     `overflow: hidden` makes its bottom margin edge the baseline it aligns
+     on, and the height covers cap height with a little air. The letter
+     stays in flow inside it, transparent, holding the cell at exactly the
+     width it has when nothing is animating. */
+  display: inline-block;
+  vertical-align: baseline;
+  height: 0.78em;
+  overflow: hidden;
+  animation: owCell 0.24s steps(1, end) infinite;
+}
+/* knocked out of the block, so the cell reads as inverted video the way
+   a terminal cursor sitting on a character does */
+.ow-cell-ch {
+  color: transparent;
+}
+
+/* A cell of static running ahead of the caret. The character underneath
+   stays in the flow (invisible) so the cell keeps its true width, and the
+   random glyph is floated over it — a wide glyph spills over its
+   neighbours instead of pushing them. */
+.ow-noise {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+}
+.ow-noise-under {
+  visibility: hidden;
+}
+.ow-noise-ch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+@keyframes owCell {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ow-cell {
     animation: none;
   }
 }
@@ -276,4 +408,3 @@ html.boot-js #boot-cover {
     animation: none;
   }
 }
-

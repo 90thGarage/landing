@@ -91,7 +91,11 @@ export function BrutalButton({
         textDecoration: "none",
         color: NIGHT,
         lineHeight: 1,
-        transition: "transform 80ms steps(2)",
+        // colours ease in and out slowly; the press stays snappy
+        transition:
+          "background-color 360ms cubic-bezier(0.65, 0, 0.35, 1)," +
+          " border-color 360ms cubic-bezier(0.65, 0, 0.35, 1)," +
+          " transform 80ms steps(2)",
         ...style,
       }}
     >

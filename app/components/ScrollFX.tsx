@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLenis } from 'lenis/react';
 import { useEffect } from 'react';
+import { onBootReady } from './bootReady';
 
 /* ──────────────────────────────────────────────────────────────────
    SCROLL FX — CRT "power-on" scroll reveals.
@@ -70,25 +71,25 @@ export function ScrollFX() {
       }
 
       // ── Hero blocks: above the fold, so scroll can't drive them. They
-      // cascade off the boot loader instead — the machine turns on, then
-      // the hero UI energizes block by block. BootLoader dispatches
-      // b90:boot-done from its single exit (normal AND fail-safe path);
-      // the timeout below covers the pathological case where the boot
-      // never reports back, so the hero can never stay hidden forever. ──
+      // cascade off the boot loader on first entry. On later routes the
+      // retained handover starts them immediately; only a loader that never
+      // reports back should reach the safety timeout. ──
       const heroTargets = gsap.utils.toArray<HTMLElement>(
         '[data-reveal-hero]',
       );
       let heroDone = false;
       let heroFallback = 0;
+      let stopWaitingForBoot = () => {};
       const powerOnHero = () => {
         if (heroDone) return;
         heroDone = true;
+        window.clearTimeout(heroFallback);
         heroTargets.forEach((node, i) => powerOn(node, i));
       };
       if (heroTargets.length) {
         gsap.set(heroTargets, { autoAlpha: 0 });
-        window.addEventListener('b90:boot-done', powerOnHero);
         heroFallback = window.setTimeout(powerOnHero, 9000);
+        stopWaitingForBoot = onBootReady(powerOnHero);
       }
 
       // Positions depend on late layout (fonts, images, the zoomed canvas).
@@ -97,7 +98,7 @@ export function ScrollFX() {
       window.addEventListener('load', onLoad);
       return () => {
         window.removeEventListener('load', onLoad);
-        window.removeEventListener('b90:boot-done', powerOnHero);
+        stopWaitingForBoot();
         window.clearTimeout(heroFallback);
       };
     });

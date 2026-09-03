@@ -1,5 +1,30 @@
 type Cells = string[];
 
+/* Session status indicator — traced from the design asset
+   (public/Session Status Indicator.svg). Not a cell map: it ships as a path
+   so the octagon corners stay exact at any size. Colour comes from
+   `currentColor` (candy apple at every call site in the design), so a caller
+   can reuse the same glyph as a neutral status dot.
+   The 8x8 box holds a 4x4 glyph — pass `size` as the BOX, matching Figma. */
+export function SessionStatusDot({ size = 8 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 8 8"
+      fill="none"
+      aria-hidden
+      style={{ display: "block", flex: "none" }}
+    >
+      <path
+        d="M5.11111 2H2.88889V2.44444H2.44444V2.88889H2V5.11111H2.44444V5.55556H2.88889V6H5.11111V5.55556H5.55556V5.11111H6V2.88889H5.55556V2.44444H5.11111V2Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+
 export function PixelGlyph({
   cells,
   size = 24,

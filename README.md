@@ -83,6 +83,14 @@ See `AGENTS.md` for the full agent/contributor rules.
 
 - `NEXT_PUBLIC_SITE_URL` — canonical site URL used for metadata, OpenGraph, and JSON-LD. Defaults to `https://90th.tech`.
 
+### Visitor location in the header
+
+`StatusClock` displays the visitor's city (or region), ISO alpha-3 country code and local time using [GeoJS](https://www.geojs.io/docs/v1/endpoints/geo/). The lookup runs in the browser, not on the hosting server, so it also works in local development and standalone deployments. No API key is required.
+
+This is approximate IP geolocation, not GPS: VPNs, proxies and ISP routing can change the result. GeoJS receives the visitor's IP; the request omits cookies and referrer. Only the returned place, country code and timezone are retained in memory, with no location saved to cookies or localStorage. See the provider's [privacy policy](https://www.geojs.io/privacy/).
+
+Lookups are shared between page navigations for ten minutes. A failed request has a one-minute retry cooldown, and requests time out after five seconds. Missing location data renders `—` with a localized explanation; the clock keeps working. The studio's Tucumán clock is independent of the lookup.
+
 ## Deploy (Dokploy)
 
 Containerised via the multi-stage `Dockerfile` at the repo root.

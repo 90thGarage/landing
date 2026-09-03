@@ -1,4 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { SiteEntry } from "./components/SiteEntry";
+import { LangProvider } from "./components/i18n";
+import { LocalizedMetadata } from "./components/LocalizedMetadata";
+import { GoogleAnalytics } from "./components/GoogleAnalytics";
 import { Geist_Mono, Finlandica } from "next/font/google";
 import "./globals.css";
 
@@ -25,7 +29,7 @@ export const metadata: Metadata = {
     template: "%s · 90th",
   },
   description:
-    "Estudio de diseño y desarrollo en Tucumán, Argentina. Webs de primera nivel en 14 días, productos digitales y partnership con agencias. Sin vueltas.",
+    "Estudio de diseño y desarrollo en Tucumán, Argentina. Webs de primer nivel en 14 días, productos digitales y alianzas con agencias. Sin vueltas.",
   applicationName: "90th",
   authors: [{ name: "90th", url: SITE_URL }],
   creator: "90th",
@@ -149,7 +153,25 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body>
-        {children}
+        {/* Static cover — SSR markup, so it paints before any JS and the
+            first-visit loader can never be beaten to the screen by the page
+            underneath. The inline marker below drops it at parse time for
+            anyone who has already been here, so returning visitors never
+            see it at all. A pure-CSS fail-safe (globals.css) clears it even
+            if JS never runs, so the page cannot get stuck behind it. */}
+        <div id="boot-cover" aria-hidden />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "document.documentElement.classList.add('boot-js');try{if(localStorage.getItem('b90:visited'))document.documentElement.classList.add('b90-returning')}catch(e){document.documentElement.classList.add('b90-returning')}",
+          }}
+        />
+        <LangProvider defaultLang="ES" storageKey="lang-main">
+          <LocalizedMetadata />
+          <GoogleAnalytics />
+          <SiteEntry />
+          {children}
+        </LangProvider>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

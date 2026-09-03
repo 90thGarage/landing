@@ -3,6 +3,11 @@
 import { useLenis } from 'lenis/react';
 import { useEffect, useState } from 'react';
 import { useT } from './i18n';
+import {
+  announceConsent,
+  CONSENT_STORAGE_KEY,
+  type ConsentPreferences,
+} from './analytics';
 
 /* ──────────────────────────────────────────────────────────────────
    COOKIE BANNER — Figma "Cookie settings" (4409:4625)
@@ -16,12 +21,11 @@ import { useT } from './i18n';
    JSON consent object in localStorage and the banner never returns:
      { analytics: boolean, marketing: boolean }
 
-   Mounted OUTSIDE #site-canvas (like the BootLoader): that container is
+   Mounted OUTSIDE #site-canvas (like SiteEntry): that container is
    `zoom`-scaled and a zoom ancestor becomes the containing block for
    position:fixed descendants in Chrome.
    ────────────────────────────────────────────────────────────────── */
 
-const STORAGE_KEY = 'b90-cookies';
 const NIGHT = '#1F1F1B';
 const CREAM = '#E9E6D4';
 
@@ -96,13 +100,13 @@ export function CookieBanner() {
   const lenis = useLenis();
   const [show, setShow] = useState(false);
   const [managing, setManaging] = useState(false);
-  const [analytics, setAnalytics] = useState(true);
-  const [marketing, setMarketing] = useState(true);
+  const [analytics, setAnalytics] = useState(false);
+  const [marketing, setMarketing] = useState(false);
 
   useEffect(() => {
     let stored: string | null = null;
     try {
-      stored = window.localStorage.getItem(STORAGE_KEY);
+      stored = window.localStorage.getItem(CONSENT_STORAGE_KEY);
     } catch {
       /* storage blocked → just show it; the session still works */
     }
@@ -119,7 +123,7 @@ export function CookieBanner() {
     // banner comes in (~6 staggered blocks × 0.1s + 0.45s anim ≈ 1s; 1.8s
     // leaves a beat of quiet hero before interrupting). Reduced-motion
     // never boots (no event, no cascade) and a frozen ticker can only exit
-    // via the BootLoader fail-safe (~5s), so mirror ScrollFX: event +
+    // via the SiteEntry fail-safe, so mirror ScrollFX: event +
     // generous fallback, both without the cascade wait.
     const onBootDone = () => reveal(1800);
     window.addEventListener('b90:boot-done', onBootDone);
@@ -154,12 +158,13 @@ export function CookieBanner() {
 
   if (!show) return null;
 
-  const persist = (consent: { analytics: boolean; marketing: boolean }) => {
+  const persist = (consent: ConsentPreferences) => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(consent));
+      window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(consent));
     } catch {
       /* storage blocked — dismiss for this session anyway */
     }
+    announceConsent(consent);
     setShow(false);
   };
 

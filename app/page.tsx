@@ -34,27 +34,5 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  return (
-    <>
-      {/* Static boot cover — rendered by this SERVER component, so it ships in
-          the SSR HTML and covers the page from the very first paint (no flash)
-          WITHOUT being subject to client hydration. The client <BootLoader />
-          mounts its animated overlay on top and hides this cover during the
-          reveal; a pure-CSS fail-safe (globals.css) hides it even if JS never
-          runs, so the page can never get stuck behind it. */}
-      <div id="boot-cover" aria-hidden />
-      {/* Inline marker — runs at parse time (no network), BEFORE first paint.
-          With JS present the cover's CSS fail-safe stretches to 30s (see
-          globals.css): hydration can be slow (dev recompiles, cold mobile)
-          and the 5s fail-safe used to lose the race — the cover dropped,
-          the hero flashed, and THEN the boot overlay mounted. Without JS
-          the 5s fail-safe still frees the page. */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html: "document.documentElement.classList.add('boot-js')",
-        }}
-      />
-      <Main />
-    </>
-  );
+  return <Main />;
 }
