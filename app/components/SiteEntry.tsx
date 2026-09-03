@@ -24,6 +24,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { createPortal } from 'react-dom';
 import { markBootReady } from './bootReady';
 import { useT } from './i18n';
+import { waitForDestinationAssets } from './routeReadiness';
 import {
   CURTAIN_PHASE_MS,
   MANUAL_STIPPLE_FIGURE,
@@ -41,7 +42,6 @@ const LOADER_MIN_MS = 1400;
 /* ...and it may never hold the site hostage either. */
 const LOADER_MAX_MS = 7000;
 /* how long the curtain sits opaque before the next route is revealed */
-const COVERED_HOLD_MS = 120;
 
 const hideCover = () => {
   const cover = document.getElementById(COVER_ID);
@@ -230,13 +230,16 @@ export function SiteEntry() {
   const hydrated = useSyncExternalStore(subscribeNever, () => true, onServer);
   const firstVisit = useSyncExternalStore(subscribeNever, readFirstVisit, onServer);
 
-  /* null = "still whatever this visit starts as"; the phase is DERIVED so the
-     opening state never has to be pushed in from an effect */
+  /* Mount off-screen. On a first visit the next animation frame starts the
+     entrance, giving CSS a real starting value instead of a static, already
+     covered curtain. The SSR boot cover remains underneath until hand-off. */
   const [phase, setPhase] = useState<CurtainState | null>(null);
-  const state: CurtainState = phase ?? (firstVisit ? 'covered' : 'out');
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
+  const state: CurtainState = phase ?? 'out';
 
   const pendingPath = useRef<string | null>(null);
   const bootSent = useRef(false);
+  const navigationId = useRef(0);
   const timers = useRef<number[]>([]);
 
   const after = useCallback((ms: number, fn: () => void) => {
@@ -250,6 +253,12 @@ export function SiteEntry() {
     },
     [],
   );
+
+  useEffect(() => {
+    if (!hydrated || !firstVisit || phase !== null) return;
+    const frame = requestAnimationFrame(() => setPhase('covering'));
+    return () => cancelAnimationFrame(frame);
+  }, [firstVisit, hydrated, phase]);
 
   /* Retain the handover for route components that mount later. The next
      frame also lets event-only consumers attach their initial listeners. */
@@ -278,6 +287,7 @@ export function SiteEntry() {
     }
     hideCover();
     sendBootDone();
+    setInitialLoadComplete(true);
     setPhase('leaving');
     after(CURTAIN_PHASE_MS, () => setPhase('out'));
   }, [after, sendBootDone]);
@@ -301,7 +311,9 @@ export function SiteEntry() {
       if (url.pathname === window.location.pathname) return;
 
       e.preventDefault();
+      if (pendingPath.current) return;
       pendingPath.current = url.pathname + url.search + url.hash;
+      navigationId.current += 1;
       setPhase('covering');
       after(CURTAIN_PHASE_MS, () => {
         setPhase('covered');
@@ -324,8 +336,10 @@ export function SiteEntry() {
       current.hash = destination.hash;
       window.history.replaceState(null, '', current);
     }
+    const currentNavigation = navigationId.current;
     pendingPath.current = null;
-    after(COVERED_HOLD_MS, () => {
+    void waitForDestinationAssets().then(() => {
+      if (navigationId.current !== currentNavigation) return;
       setPhase('leaving');
       after(CURTAIN_PHASE_MS, () => setPhase('out'));
     });
@@ -335,13 +349,13 @@ export function SiteEntry() {
      can never stay down longer than two phases plus the hold. */
   useEffect(() => {
     if (state !== 'covering' && state !== 'covered') return;
-    if (firstVisit && state === 'covered') return; /* the loader owns this */
+    if (firstVisit && !initialLoadComplete) return; /* the loader owns this */
     const bail = window.setTimeout(() => {
       setPhase('leaving');
       window.setTimeout(() => setPhase('out'), CURTAIN_PHASE_MS);
-    }, CURTAIN_PHASE_MS * 2 + COVERED_HOLD_MS + 2500);
+    }, CURTAIN_PHASE_MS * 2 + 4500);
     return () => window.clearTimeout(bail);
-  }, [state, firstVisit]);
+  }, [state, firstVisit, initialLoadComplete]);
 
   if (!hydrated) return null;
 
@@ -354,7 +368,7 @@ export function SiteEntry() {
       figure={MANUAL_STIPPLE_FIGURE}
       choreography='rise'
     >
-      {firstVisit && state === 'covered' && <LoaderFace pct={pct} />}
+      {firstVisit && !initialLoadComplete && state !== 'out' && <LoaderFace pct={pct} />}
     </StapleCurtain>,
     document.body,
   );

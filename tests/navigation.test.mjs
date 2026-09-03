@@ -51,3 +51,8 @@ test('service project cards lead to existing cases in both languages', () => {
     }
   }
 });
+
+test('Next can temporarily disable smooth scrolling during page transitions', async () => {
+  const layout = await readFile(new URL('../app/layout.tsx', import.meta.url), 'utf8');
+  assert.match(layout, /data-scroll-behavior="smooth"/);
+});

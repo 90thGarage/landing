@@ -147,6 +147,7 @@ export default function RootLayout({
   return (
     <html
       lang="es-AR"
+      data-scroll-behavior="smooth"
       className={`${geistMono.variable} ${finlandica.variable}`}
       // the boot-js marker (page.tsx) lands on <html> at parse time, before
       // hydration — same pattern as next-themes; suppress only this element

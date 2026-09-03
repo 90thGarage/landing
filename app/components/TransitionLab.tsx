@@ -116,12 +116,14 @@ export function TransitionLab() {
     }
   }, []);
 
-  /* the real thing: curtain already down, logo counts up, rods carry on out */
+  /* the real thing: rods enter while the logo counts up, then carry on out */
   const playLoader = useCallback(() => {
     clear();
     setShowFace(true);
     setPct(0);
-    setState('covered');
+    setState('out');
+    at(0, () => setState('covering'));
+    at(phase, () => setState('covered'));
     const steps = 26;
     for (let i = 1; i <= steps; i++) {
       at((1400 / steps) * i, () => setPct(Math.round((i / steps) * 100)));
