@@ -34,6 +34,22 @@ test('Google Analytics uses the supplied measurement ID', async () => {
   assert.equal(analytics.GA_MEASUREMENT_ID, 'G-R32EJ8LE00');
 });
 
+test('initialization uses the canonical gtag arguments queue', async () => {
+  const analytics = await loadAnalytics();
+  global.window = browserWindow({ analytics: true, marketing: false });
+
+  analytics.initializeGoogleAnalytics();
+
+  assert.equal(Array.isArray(window.dataLayer[0]), false);
+  assert.deepEqual(Array.from(window.dataLayer[0]).slice(0, 1), ['js']);
+  assert.deepEqual(Array.from(window.dataLayer[1]), [
+    'config',
+    'G-R32EJ8LE00',
+    { send_page_view: false },
+  ]);
+  delete global.window;
+});
+
 test('events are not queued without analytics consent', async () => {
   const analytics = await loadAnalytics();
   global.window = browserWindow({ analytics: false, marketing: false });
@@ -59,11 +75,10 @@ test('accepted analytics consent queues configuration and events', async () => {
 
   assert.equal(window.dataLayer[1][0], 'config');
   assert.equal(window.dataLayer[1][1], 'G-R32EJ8LE00');
-  assert.deepEqual(window.dataLayer[2], [
+  assert.deepEqual(Array.from(window.dataLayer[2]), [
     'event',
     'project_open',
     { project_slug: 'infomanager' },
   ]);
   delete global.window;
 });
-

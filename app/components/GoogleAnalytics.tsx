@@ -66,6 +66,15 @@ export function GoogleAnalytics() {
   }, [lang, pathname]);
 
   useEffect(() => {
+    if (!enabled) return;
+    trackEvent(ANALYTICS_EVENTS.PAGE_VIEW, {
+      page_location: window.location.href,
+      page_path: pathname,
+      page_title: document.title,
+    });
+  }, [enabled, pathname]);
+
+  useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;

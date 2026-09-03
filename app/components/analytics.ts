@@ -8,6 +8,7 @@ export const ANALYTICS_EVENTS = {
   CTA_CLICK: 'cta_click',
   CONTACT_INTENT: 'contact_intent',
   LANGUAGE_CHANGE: 'language_change',
+  PAGE_VIEW: 'page_view',
   PROJECT_OPEN: 'project_open',
   SCROLL_DEPTH: 'scroll_depth',
   SERVICE_OPEN: 'service_open',
@@ -28,14 +29,14 @@ export interface AnalyticsParams {
 
 interface Gtag {
   (command: 'js', value: Date): void;
-  (command: 'config', targetId: string): void;
+  (command: 'config', targetId: string, params?: AnalyticsParams): void;
   (command: 'event', eventName: string, params?: AnalyticsParams): void;
 }
 
 declare global {
   interface Window {
     b90GaInitialized?: boolean;
-    dataLayer?: unknown[][];
+    dataLayer?: IArguments[];
     gtag?: Gtag;
   }
 }
@@ -72,11 +73,13 @@ export function announceConsent(consent: ConsentPreferences) {
 export function initializeGoogleAnalytics() {
   if (window.b90GaInitialized) return;
   window.dataLayer = window.dataLayer ?? [];
-  window.gtag ??= (...args) => {
-    window.dataLayer?.push(args);
+  window.gtag ??= function gtag() {
+    // Google requires the native Arguments object for queued gtag commands.
+    // eslint-disable-next-line prefer-rest-params
+    window.dataLayer?.push(arguments);
   };
   window.gtag('js', new Date());
-  window.gtag('config', GA_MEASUREMENT_ID);
+  window.gtag('config', GA_MEASUREMENT_ID, { send_page_view: false });
   window.b90GaInitialized = true;
 }
 
