@@ -39,13 +39,9 @@ import {
   type Object3D,
 } from 'three';
 import {
-  BG_ACCENT,
-  HOT_WHITE_MIX,
   getNoiseOctaves,
   getRenderScale,
   isNarrow,
-  mixRgb,
-  tokenRgb,
 } from './DitherField';
 import { CrtParts } from './CrtParts';
 import { MONITOR_REST_OFFSET, MONITOR_REST_OFFSET_NARROW, PC_EXTENT_X } from './crtPartsConfig';
@@ -59,6 +55,8 @@ import {
 } from './crtMessage';
 import { TRAIL_LENGTH, readMouse, subscribeMouse } from './ditherMouse';
 import { addEdgeLines, updateEntryLines } from './entryLines';
+import { modelPalette } from './palette';
+import { getTheme, onThemeChange, type Theme } from './theme';
 import { assetLoaded, entry } from './entryStore';
 
 const MODEL_URL = '/models/crt.glb';
@@ -290,14 +288,19 @@ void main() {
 }
 `;
 
+/* The palette uniforms for a theme (see palette.ts). */
+export function applyModelPalette(material: ShaderMaterial, theme: Theme) {
+  const [c0, c1, c2, c3] = modelPalette(theme);
+  const set = (u: { value: Color }, rgb: [number, number, number]) => u.value.setRGB(rgb[0], rgb[1], rgb[2]);
+  set(material.uniforms.uC0, c0);
+  set(material.uniforms.uC1, c1);
+  set(material.uniforms.uC2, c2);
+  set(material.uniforms.uC3, c3);
+}
+
 /* One dither material. `screen` 1 is the CRT glass, 0 the body. */
 export function createDitherMaterial(screen: number) {
-  const night = tokenRgb('--synthetic-night');
-  const accent = tokenRgb(BG_ACCENT);
-  const hot = mixRgb(accent, tokenRgb('--old-white'), HOT_WHITE_MIX);
-  const c = (rgb: [number, number, number]) => new Color(rgb[0], rgb[1], rgb[2]);
-  /* body and glass share the background accent */
-  return new ShaderMaterial({
+  const material = new ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
     uniforms: {
@@ -319,12 +322,14 @@ export function createDitherMaterial(screen: number) {
       uAxisH: { value: new Vector3(1, 0, 0) },
       uPix: { value: 1 },
       uReveal: { value: 1 },
-      uC0: { value: c(night) },
-      uC1: { value: c(mixRgb(night, accent, 0.3)) },
-      uC2: { value: c(accent) },
-      uC3: { value: c(hot) },
+      uC0: { value: new Color() },
+      uC1: { value: new Color() },
+      uC2: { value: new Color() },
+      uC3: { value: new Color() },
     },
   });
+  applyModelPalette(material, getTheme());
+  return material;
 }
 
 function useDitherMaterials() {
@@ -332,13 +337,17 @@ function useDitherMaterials() {
     () => ({ body: createDitherMaterial(0), screen: createDitherMaterial(1) }),
     [],
   );
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const off = onThemeChange((theme) => {
+      applyModelPalette(materials.body, theme);
+      applyModelPalette(materials.screen, theme);
+    });
+    return () => {
+      off();
       materials.body.dispose();
       materials.screen.dispose();
-    },
-    [materials],
-  );
+    };
+  }, [materials]);
   return materials;
 }
 

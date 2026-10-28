@@ -6,14 +6,14 @@
    Layout follows the mts.now reference (see Navbar.css). The link marks itself
    active while the section it points to is on screen.
 
-   The theme toggle is a visual placeholder for now: it renders and is
-   focusable but has no handler, there is no light theme yet.
+   The theme button switches between the dark and the light theme (see theme.ts).
    ────────────────────────────────────────────────────────────────── */
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ContactButton } from './ContactButton';
 import { mailtoHref } from './mailto';
+import { setTheme, useTheme } from './theme';
 import './Navbar.css';
 
 const CONTACT_EMAIL = 'hello@90th.tech';
@@ -23,6 +23,7 @@ const LINKS = [{ id: 'work', label: 'Work' }] as const;
 
 export function Navbar() {
   const [active, setActive] = useState<string | null>(null);
+  const theme = useTheme();
 
   /* mark a link active while its section covers the middle of the viewport (a
      ratio threshold would never fire for a section taller than the screen) */
@@ -67,16 +68,23 @@ export function Navbar() {
         <ContactButton className="nav-btn" href={mailtoHref(CONTACT_EMAIL, CONTACT_SUBJECT)}>
           Contact
         </ContactButton>
-        {/* not wired yet: no light theme to switch to */}
         <button
           type="button"
           className="nav-btn nav-theme"
-          aria-label="Switch theme (not available yet)"
-          title="Switch theme"
+          aria-label={theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'}
+          title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
         >
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden>
-            <path d="M6.2 1.5a6.5 6.5 0 1 0 8.3 8.3A5.2 5.2 0 0 1 6.2 1.5Z" />
-          </svg>
+          {theme === 'dark' ? (
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" aria-hidden>
+              <circle cx="8" cy="8" r="2.8" fill="currentColor" stroke="none" />
+              <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden>
+              <path d="M6.2 1.5a6.5 6.5 0 1 0 8.3 8.3A5.2 5.2 0 0 1 6.2 1.5Z" />
+            </svg>
+          )}
         </button>
       </div>
     </header>

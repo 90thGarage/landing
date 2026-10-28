@@ -15,6 +15,8 @@
 
 import { useEffect, useRef } from 'react';
 import { readMouse, subscribeMouse } from './ditherMouse';
+import { fieldPalette } from './palette';
+import { getTheme, onThemeChange, type Theme } from './theme';
 
 /* the accent the field (and the CRT glass, which shows the same field) is
    painted in. Swap this one token to re-colour the background. */
@@ -55,6 +57,7 @@ precision highp float;
 uniform vec2  uRes;
 uniform float uTime;
 uniform float uScroll; // 0 at top -> 1 once the hero is scrolled past
+uniform float uRaster; // how dark the alternate columns of the 2px raster go
 uniform float uShape;  // 1 = full figure, 0 = haze only
 uniform float uOct;    // fbm octaves: 5 on desktop, fewer on phones
 uniform vec2  uTrail[6]; // pointer chain, 0..1 across the viewport, y up
@@ -165,7 +168,7 @@ void main() {
   col = mix(col, uC3, smoothstep(0.82, 0.99, fq));
 
   /* faint 2px vertical raster */
-  col *= mix(0.86, 1.0, step(0.5, fract(pc.x * 0.5)));
+  col *= mix(uRaster, 1.0, step(0.5, fract(pc.x * 0.5)));
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -259,13 +262,17 @@ export function DitherField({
     const unsubscribeMouse = subscribeMouse();
     gl.uniform1f(u('uShape'), shape);
 
-    const night = tokenRgb('--synthetic-night');
-    const accent = tokenRgb(BG_ACCENT);
-    const hot = mixRgb(accent, tokenRgb('--old-white'), HOT_WHITE_MIX);
-    gl.uniform3fv(u('uC0'), night);
-    gl.uniform3fv(u('uC1'), mixRgb(night, accent, 0.3));
-    gl.uniform3fv(u('uC2'), accent);
-    gl.uniform3fv(u('uC3'), hot);
+    const applyPalette = (theme: Theme) => {
+      const [c0, c1, c2, c3] = fieldPalette(theme);
+      gl.uniform3fv(u('uC0'), c0);
+      gl.uniform3fv(u('uC1'), c1);
+      gl.uniform3fv(u('uC2'), c2);
+      gl.uniform3fv(u('uC3'), c3);
+      /* on paper the same raster would read as stripes: keep it a whisper */
+      gl.uniform1f(u('uRaster'), theme === 'light' ? 0.95 : 0.86);
+    };
+    applyPalette(getTheme());
+    const unsubscribeTheme = onThemeChange(applyPalette);
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -324,6 +331,7 @@ export function DitherField({
     return () => {
       cancelAnimationFrame(raf);
       unsubscribeMouse();
+      unsubscribeTheme();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
       gl.deleteProgram(prog);

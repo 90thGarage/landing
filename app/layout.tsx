@@ -164,7 +164,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "document.documentElement.classList.add('boot-js');if(location.pathname==='/'){document.documentElement.classList.add('b90-returning');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('entry-loading')}try{if(localStorage.getItem('b90:visited'))document.documentElement.classList.add('b90-returning')}catch(e){document.documentElement.classList.add('b90-returning')}",
+              "document.documentElement.classList.add('boot-js');try{var th=localStorage.getItem('b90:theme');document.documentElement.dataset.theme=th==='light'||th==='dark'?th:(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}if(location.pathname==='/'){document.documentElement.classList.add('b90-returning');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('entry-loading')}try{if(localStorage.getItem('b90:visited'))document.documentElement.classList.add('b90-returning')}catch(e){document.documentElement.classList.add('b90-returning')}",
           }}
         />
         <LangProvider defaultLang="ES" storageKey="lang-main">

@@ -147,3 +147,5 @@ html:not(.entry-loading) .nav-right {
 @media (prefers-reduced-motion: reduce) {
   html:not(.entry-loading) .nav-right { animation: none; }
 }
+
+html[data-theme='light'] .nav { --nav-fg: var(--old-white); }

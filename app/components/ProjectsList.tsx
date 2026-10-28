@@ -412,7 +412,7 @@ const LIST_CSS = `
           transition: background 200ms ease-out;
         }
         .pj-row:hover,
-        .pj-row[data-active] { background: #3a3833; }
+        .pj-row[data-active] { background: color-mix(in srgb, var(--old-white) 18%, var(--tag-bg)); }
         /* The row's fill would otherwise hide the shell's grain. Re-lay the
            same texture over the row — content included — so the band reads as
            part of the page surface instead of a panel sitting on top of it.
@@ -467,7 +467,7 @@ const LIST_CSS = `
           line-height: 0.8;
           letter-spacing: -0.04em;
           text-transform: uppercase;
-          color: rgba(233,230,212,0.88);
+          color: color-mix(in srgb, var(--old-white) 88%, transparent);
         }
         .pj-row-tags { display: flex; gap: 4px; margin-top: 24px; }
         .pj-row-tag {
@@ -475,14 +475,14 @@ const LIST_CSS = `
           align-items: center;
           height: 16px;
           padding: 0 8px;
-          background: #181818;
+          background: color-mix(in srgb, var(--old-white) 14%, transparent);
           font-family: var(--font-mono);
           font-weight: 500;
           font-size: 8px;
           line-height: 8px;
           letter-spacing: 0.04em;
           text-transform: uppercase;
-          color: rgba(233,230,212,0.88);
+          color: color-mix(in srgb, var(--old-white) 88%, transparent);
         }
         .pj-row-actions {
           display: flex;
@@ -493,7 +493,7 @@ const LIST_CSS = `
           flex: none;
         }
         .pj-row-desc { display: flex; gap: 12px; width: 182px; flex: none; }
-        .pj-row-desc-dot { color: rgba(233,230,212,0.88); padding-top: 1px; }
+        .pj-row-desc-dot { color: color-mix(in srgb, var(--old-white) 88%, transparent); padding-top: 1px; }
         .pj-row-desc p {
           margin: 0;
           font-family: var(--font-mono);
@@ -501,7 +501,7 @@ const LIST_CSS = `
           font-size: 12px;
           line-height: 14.4px;
           text-transform: uppercase;
-          color: rgba(233,230,212,0.88);
+          color: color-mix(in srgb, var(--old-white) 88%, transparent);
         }
         .pj-row-soon {
           display: block;
@@ -512,7 +512,7 @@ const LIST_CSS = `
           line-height: 10px;
           letter-spacing: 0.08em;
           text-transform: uppercase;
-          color: rgba(233,230,212,0.48);
+          color: color-mix(in srgb, var(--old-white) 48%, transparent);
         }
         .pj-row-btn {
           display: inline-flex;
@@ -581,7 +581,7 @@ const LIST_CSS = `
           /* the silhouette: outline, glass and grain stay whole for the full
              square even where no row is behind it and no media is drawn */
           border: 1px solid var(--steel);
-          background: rgba(31,31,27,0.72);
+          background: color-mix(in srgb, var(--synthetic-night) 72%, transparent);
           backdrop-filter: blur(2px);
         }
         /* Every project keeps a layer. What reveals one is not opacity but the
@@ -627,7 +627,7 @@ const LIST_CSS = `
         .pj-preview-ticks span {
           width: 12px;
           height: 2px;
-          background: rgba(233,230,212,0.32);
+          background: color-mix(in srgb, var(--old-white) 32%, transparent);
           transition: background 200ms ease-out;
         }
         .pj-preview-ticks span[data-on] { background: var(--old-white); }

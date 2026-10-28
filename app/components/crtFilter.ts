@@ -22,7 +22,7 @@ function scratch(w: number, h: number) {
 export function crtCanvas(img: HTMLImageElement, w: number, h: number, scanPeriod = 6) {
   const out = scratch(w, h);
   const ctx = out.getContext('2d', { willReadFrequently: true })!;
-  const night = tokenRgb('--synthetic-night').map((v) => Math.round(v * 255 * 0.45));
+  const night = tokenRgb('--color-synthetic-night').map((v) => Math.round(v * 255 * 0.45));
 
   /* 1. the picture, cover-fitted on a dark ground, softened by a round trip
         through a smaller canvas */

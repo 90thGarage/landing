@@ -8,7 +8,8 @@
    each model starts drawing when it arrives. */
 
 import { BufferAttribute, EdgesGeometry, LineSegments, ShaderMaterial, type Mesh, type Object3D } from 'three';
-import { BG_ACCENT, HOT_WHITE_MIX, mixRgb, tokenRgb } from './DitherField';
+import { linePalette } from './palette';
+import { getTheme, type Theme } from './theme';
 
 /* how long a model's lines take to draw themselves */
 const DRAW_MS = 1500;
@@ -35,10 +36,11 @@ void main() { gl_FragColor = vec4(uColor, uOpacity); }
 `;
 
 const materials = new Set<ShaderMaterial>();
+/* resolved on first use: this module is also evaluated on the server */
+let paletteTheme: Theme | null = null;
+let paletteColor: [number, number, number] = [1, 1, 1];
 
 function lineMaterial() {
-  const accent = tokenRgb(BG_ACCENT);
-  const hot = mixRgb(accent, tokenRgb('--old-white'), HOT_WHITE_MIX);
   const m = new ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
@@ -46,7 +48,7 @@ function lineMaterial() {
     uniforms: {
       uDraw: { value: 0 },
       uOpacity: { value: 1 },
-      uColor: { value: hot },
+      uColor: { value: linePalette(getTheme()) },
     },
   });
   m.userData.born = performance.now();
@@ -112,7 +114,13 @@ function lineOpacity(reveal: number) {
 export function updateEntryLines(reveal: number) {
   const now = performance.now();
   const opacity = lineOpacity(reveal);
+  const theme = getTheme();
+  if (theme !== paletteTheme) {
+    paletteTheme = theme;
+    paletteColor = linePalette(theme);
+  }
   materials.forEach((m) => {
+    m.uniforms.uColor.value = paletteColor;
     const k = Math.min((now - m.userData.born) / DRAW_MS, 1);
     m.uniforms.uDraw.value = k * k * (3 - 2 * k);
     m.uniforms.uOpacity.value = opacity;

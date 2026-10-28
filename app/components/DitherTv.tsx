@@ -32,7 +32,8 @@ import {
   type Object3D,
 } from 'three';
 import { getRenderScale } from './DitherField';
-import { createDitherMaterial } from './DitherModel';
+import { applyModelPalette, createDitherMaterial } from './DitherModel';
+import { onThemeChange } from './theme';
 import { crtCanvas } from './crtFilter';
 
 const MODEL_URL = '/models/tv.glb';
@@ -191,13 +192,14 @@ function Tv({
       },
     });
   }, []);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const off = onThemeChange((theme) => applyModelPalette(bodyMat, theme));
+    return () => {
+      off();
       bodyMat.dispose();
       screenMat.dispose();
-    },
-    [bodyMat, screenMat],
-  );
+    };
+  }, [bodyMat, screenMat]);
 
   const { model, screenMesh, offset, scale } = useMemo(() => {
     const m = scene.clone(true);
