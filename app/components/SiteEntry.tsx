@@ -228,7 +228,8 @@ export function SiteEntry() {
   /* false through SSR and hydration, true afterwards — no effect, so no
      cascading render, and the server markup always matches */
   const hydrated = useSyncExternalStore(subscribeNever, () => true, onServer);
-  const firstVisit = useSyncExternalStore(subscribeNever, readFirstVisit, onServer);
+  /* the home has its own entrance (EntryLoader), so it never gets the curtain */
+  const firstVisit = useSyncExternalStore(subscribeNever, readFirstVisit, onServer) && pathname !== '/';
 
   /* Mount off-screen. On a first visit the next animation frame starts the
      entrance, giving CSS a real starting value instead of a static, already

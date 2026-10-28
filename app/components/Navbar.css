@@ -1,0 +1,149 @@
+/* Top navigation. Proportions follow the mts.now reference: bar padding
+   20px 28px, links 12px / 700 / 0.2em tracking, 22px between links,
+   pill buttons at 11px / 700 / 0.14em, a 2px underline on the active link,
+   and a gradient that fades the bar into the page instead of a hard edge. */
+
+.nav {
+  /* Pure white on request, for the dark theme. There is no white token in the
+     palette on purpose (old-white is reserved for the artwork), so it lives here. */
+  --nav-fg: #ffffff;
+  --nav-weight: 700;
+
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 28px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--synthetic-night) 85%, transparent),
+    transparent
+  );
+  font-family: var(--font-mono);
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  min-width: 0;
+}
+
+/* The logo file has a fixed dark fill, so it is used as a mask and painted
+   with the theme colour: one source file, any colour. */
+.nav-logo {
+  display: block;
+  height: 28px;
+  aspect-ratio: 242 / 96;
+  background: var(--old-white);
+  -webkit-mask: url('/logos/logo.svg') center / contain no-repeat;
+  mask: url('/logos/logo.svg') center / contain no-repeat;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.nav-link {
+  padding-bottom: 4px;
+  border-bottom: 2px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: var(--nav-weight);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--nav-fg);
+  transition: color 0.12s ease-out, border-color 0.12s ease-out;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible {
+  border-bottom-color: color-mix(in srgb, var(--nav-fg) 50%, transparent);
+  outline: none;
+}
+
+.nav-link[aria-current='true'] {
+  color: var(--candy-apple);
+  border-bottom-color: var(--candy-apple);
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  background: var(--synthetic-night);
+  border: 1px solid color-mix(in srgb, var(--old-white) 35%, transparent);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: var(--nav-weight);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--old-white);
+  cursor: pointer;
+  transition: background 0.2s ease-out, color 0.2s ease-out, border-color 0.2s ease-out;
+}
+
+/* one button language across the site: square, night fill, hairline border,
+   inverts on hover (same as the project rows' arrow and the CTA) */
+.nav-btn:hover,
+.nav-btn:focus-visible {
+  background: var(--old-white);
+  color: var(--synthetic-night);
+  border-color: var(--old-white);
+  outline: none;
+}
+
+.nav-theme {
+  width: 32px;
+  padding: 0;
+}
+
+.nav-theme svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 760px) {
+  .nav {
+    padding: 14px 16px;
+  }
+  .nav-left {
+    gap: 14px;
+  }
+  .nav-links {
+    gap: 14px;
+  }
+  .nav-logo {
+    height: 24px;
+  }
+}
+
+/* The buttons are held back while the home's entrance plays, then glitch in:
+   the same hard-frame RGB misconvergence the site uses for scroll reveals
+   (fxPowerOn, globals.css), a beat after the title starts typing. */
+html.entry-loading .nav-right { opacity: 0; }
+html:not(.entry-loading) .nav-right {
+  animation: fxPowerOn 0.6s steps(1, end) 0.35s backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.entry-loading) .nav-right { animation: none; }
+}

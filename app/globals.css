@@ -60,7 +60,7 @@ html, body {
   overflow-x: hidden;
 }
 
-::selection { background: var(--vintage-gold); color: var(--synthetic-night); }
+::selection { background: var(--candy-apple); color: var(--synthetic-night); }
 ::-webkit-scrollbar { width: 0; height: 0; }
 
 @media (min-width: 761px) {
@@ -408,3 +408,9 @@ html.b90-returning #boot-cover {
     animation: none;
   }
 }
+
+/* ── Home entrance: the navbar buttons wait for the models to fill in
+   (EntryLoader). The class is set before first paint by the inline script in
+   layout.tsx. The animation is a failsafe: if the loader never runs, they show anyway. */
+html.entry-loading .nav-right { animation: entry-failsafe 0s 12s forwards; }
+@keyframes entry-failsafe { to { opacity: 1; } }

@@ -1,0 +1,19 @@
+/* Letters wait hidden until typed. Without JavaScript they are simply shown. */
+
+.tw-word { display: inline-block; white-space: nowrap; }
+
+.tw-ch { position: relative; visibility: hidden; }
+.tw-ch.on { visibility: visible; }
+html:not(.boot-js) .tw-ch { visibility: visible; }
+
+/* the cursor: a block that rides the last letter written, out of the layout flow */
+.tw-last::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 12%;
+  bottom: 8%;
+  width: 0.09em;
+  margin-left: 0.04em;
+  background: var(--candy-apple);
+}
