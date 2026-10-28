@@ -1,0 +1,47 @@
+.nf {
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  padding: 24px;
+  text-align: center;
+  color: var(--old-white);
+  font-family: var(--font-mono);
+}
+.nf-code {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--candy-apple);
+}
+.nf-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(40px, 7vw, 83px);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.nf-link {
+  margin-top: 12px;
+  padding: 12px 20px;
+  background: var(--synthetic-night);
+  border: 1px solid color-mix(in srgb, var(--old-white) 35%, transparent);
+  color: var(--old-white);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background 0.2s ease-out, color 0.2s ease-out, border-color 0.2s ease-out;
+}
+.nf-link:hover,
+.nf-link:focus-visible {
+  background: var(--old-white);
+  color: var(--synthetic-night);
+  border-color: var(--old-white);
+  outline: none;
+}
