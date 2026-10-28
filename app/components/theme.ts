@@ -2,7 +2,7 @@
 
 /* The site's light / dark theme. The choice lives on <html data-theme>, which the
    inline script in layout.tsx sets before the first paint (what the visitor
-   picked last time, else their system's setting). Colours follow from CSS; the
+   picked last time, else dark: the system's setting is ignored on purpose). Colours follow from CSS; the
    WebGL pieces listen here and swap their palettes. */
 
 import { useSyncExternalStore } from 'react';

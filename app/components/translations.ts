@@ -17,6 +17,7 @@ export const dict = {
   "projectPreview": "Project preview",
   "tags": {
     "tech": "Technology",
+    "biotech": "Biotech",
     "real estate": "Real estate",
     "real-estate": "Real estate",
     "holding": "Holding company",
@@ -557,9 +558,9 @@ export const dict = {
         openCase: "Open project",
         /* Row copy, keyed by the slug in projects.ts */
         items: {
-          infomanager: "Document management platform for companies.",
+          rubisco: "Website for a biotech lab making plant-derived cosmetic ingredients.",
+          blueberries: "Website for a supplier of bioactive ingredients for pharma, cosmetic and nutraceutical brands.",
           "grupo-romar": "Corporate site for an industrial holding.",
-          "garcia-hamilton": "Real estate site with a property catalogue.",
           terraflos: "Brand identity and site for an industrial company.",
         } as Record<string, string>,
       },
@@ -579,6 +580,7 @@ export const dict = {
   "projectPreview": "Vista del proyecto",
   "tags": {
     "tech": "Tecnología",
+    "biotech": "Biotecnología",
     "real estate": "Inmobiliaria",
     "real-estate": "Inmobiliaria",
     "holding": "Grupo empresarial",
@@ -1116,9 +1118,9 @@ export const dict = {
         openCase: "Abrir proyecto",
         /* Copy de cada fila, con la misma clave que el slug en projects.ts */
         items: {
-          infomanager: "Plataforma de gestión documental para empresas.",
+          rubisco: "Sitio web para un laboratorio biotecnológico de ingredientes cosméticos de origen vegetal.",
+          blueberries: "Sitio web para un proveedor de ingredientes bioactivos para marcas farmacéuticas, cosméticas y nutracéuticas.",
           "grupo-romar": "Sitio corporativo para un holding industrial.",
-          "garcia-hamilton": "Web inmobiliaria con catálogo de propiedades.",
           terraflos: "Identidad y sitio para una empresa industrial.",
         } as Record<string, string>,
       },

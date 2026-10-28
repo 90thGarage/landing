@@ -22,11 +22,24 @@ export type Project = {
 
 export const PROJECTS: Project[] = [
   {
-    slug: 'infomanager',
-    name: 'Infomanager',
-    tags: ['saas', 'tech'],
-    href: 'https://www.infomanager.com.ar/',
-    media: [{ type: 'image', src: '/projects/infomanager.jpg' }],
+    slug: 'rubisco',
+    name: 'Rubisco',
+    tags: ['biotech', 'b2b'],
+    href: 'https://www.rubiscolab.com/es',
+    media: [{ type: 'image', src: '/projects/Rubisco.jpg' }],
+  },
+  {
+    slug: 'blueberries',
+    name: 'Blueberries',
+    tags: ['biotech', 'b2b'],
+    href: 'https://blueberriesmed.com/',
+    media: [{ type: 'image', src: '/projects/Bb_Web.jpg' }],
+  },
+  {
+    slug: 'terraflos',
+    name: 'Terraflos',
+    tags: ['industrial', 'b2b'],
+    media: [{ type: 'image', src: '/projects/terraflos.jpg' }],
   },
   {
     slug: 'grupo-romar',
@@ -34,19 +47,6 @@ export const PROJECTS: Project[] = [
     tags: ['holding', 'b2b'],
     href: 'https://gruporomar.com.ar/',
     media: [{ type: 'image', src: '/projects/romar.jpg' }],
-  },
-  {
-    slug: 'garcia-hamilton',
-    name: 'García Hamilton',
-    tags: ['real estate', 'b2b'],
-    href: 'https://www.ghamilton.com.ar/',
-    media: [{ type: 'image', src: '/projects/garcia-hamilton.jpg' }],
-  },
-  {
-    slug: 'terraflos',
-    name: 'Terraflos',
-    tags: ['industrial', 'b2b'],
-    media: [{ type: 'image', src: '/projects/terraflos.jpg' }],
   },
 ];
 
