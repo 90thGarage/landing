@@ -1,5 +1,4 @@
-/* The inquiry's questions. Shared by the form and the API route, which only
-   accepts these exact answers. */
+/* The inquiry's questions. Shared by the form and submission validation. */
 
 export const CONTACT_PROJECTS = [
   'I need a new website',

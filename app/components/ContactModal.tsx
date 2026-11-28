@@ -2,14 +2,15 @@
 
 /* ──────────────────────────────────────────────────────────────────
    CONTACT MODAL — the "quick project inquiry": two questions and an email.
-   Looks like a survey, is the contact form. The answers go to /api/contact,
-   which mails them to the studio.
+   Looks like a survey, is the contact form. FormSubmit mails the answers
+   directly to the studio, including on static hosting.
    ────────────────────────────────────────────────────────────────── */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowOutward } from './ArrowOutward';
 import { CONTACT_PROJECTS, CONTACT_TIMINGS } from './contactOptions';
 import { CONTACT_OPEN_EVENT } from './contactEvents';
+import { submitContact } from './submitContact';
 import './Navbar.css';
 import './ContactModal.css';
 
@@ -89,14 +90,7 @@ export function ContactModal() {
     setStatus('sending');
     setError('');
     try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ project, timing, email, company }),
-        signal: AbortSignal.timeout(80_000),
-      });
-      const body = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(body.error || 'Something went wrong. Please try again.');
+      await submitContact({ project, timing, email, company });
       setStatus('sent');
     } catch (err) {
       setError(

@@ -91,11 +91,31 @@ This is approximate IP geolocation, not GPS: VPNs, proxies and ISP routing can c
 
 Lookups are shared between page navigations for ten minutes. A failed request has a one-minute retry cooldown, and requests time out after five seconds. Missing location data renders `—` with a localized explanation; the clock keeps working. The studio's Tucumán clock is independent of the lookup.
 
+## Deploy (GitHub Pages)
+
+`.github/workflows/pages.yml` checks and builds the static export on pushes to
+`main`, then deploys `out/` to GitHub Pages. Repository Settings → Pages must
+use **GitHub Actions**, with custom domain **90th.tech**.
+
+The workflow sets `GITHUB_PAGES=true`, which selects `output: "export"`.
+Metadata routes are generated at build time. The contact form calls FormSubmit
+directly from the browser; see `docs/contact-form.md` for inbox activation.
+The custom domain serves assets from `/`, so no repository base path is needed.
+
+Hostinger DNS: `@` has four A records, `185.199.108.153`,
+`185.199.109.153`, `185.199.110.153`, `185.199.111.153`; `www` is a CNAME to
+`90thgarage.github.io`. Keep mail records and other subdomains intact.
+Enable Enforce HTTPS after GitHub has issued the certificate.
+
+The current suites run in CI. Five older suites (`dock-position`, `i18n`,
+`navigation`, `status-clock`, `visitor-location`) still reference removed
+components and require separate cleanup before running the complete test glob.
+
 ## Deploy (Dokploy)
 
 Containerised via the multi-stage `Dockerfile` at the repo root.
 
-- Uses Next.js **standalone** output (`output: "standalone"` in `next.config.ts`) — runtime image carries only `server.js` + traced deps.
+- Without `GITHUB_PAGES=true`, uses Next.js **standalone** output (`output: "standalone"` in `next.config.ts`) — runtime image carries only `server.js` + traced deps.
 - Base image: `node:22-alpine`, runs as non-root `nextjs:nodejs` (uid 1001).
 - Listens on `PORT=3000`, `HOSTNAME=0.0.0.0`.
 - Build uses a BuildKit cache mount for the pnpm store, so warm builds are fast.
